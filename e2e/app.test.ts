@@ -41,11 +41,33 @@ async function portOpen(port: number) {
   throw new Error(`Port ${port} antwortet nicht`);
 }
 
+const button = (label: string) =>
+  app.$(`//button[normalize-space()="${label}" or @aria-label="${label}"]`);
 const rows = () => app.$$('[data-testid="entry"]');
 const rowWith = (text: string) => app.$(`//li[@data-testid="entry"][contains(., "${text}")]`);
 /** Direkt vom X-Server, weil der WebKit-Treiber bei ruhender Seite hängen bleiben kann. */
 const screenshot = (name: string) =>
   execFileSync("import", ["-window", "rust-o-clock", `${SCREENSHOTS}/${name}.png`]);
+
+const fill = (id: string, value: string) => app.$(`#${id}`).setValue(value);
+
+async function pick(id: string, search: string) {
+  await app.$(`#${id}`).click();
+  const input = app.$("[data-slot=command-input]");
+  await input.waitForDisplayed();
+  await input.setValue(search);
+  await app.keys(Key.Enter);
+  await input.waitForExist({ reverse: true });
+}
+
+async function menu(text: string, item: string) {
+  await rowWith(text).$('button[aria-label="Aktionen"]').click();
+  const entry = app.$(`//*[@role="menuitem"][normalize-space()="${item}"]`);
+  await entry.waitForDisplayed();
+  await entry.click();
+}
+
+const dialogClosed = () => app.$("[role=dialog]").waitForExist({ reverse: true });
 
 beforeAll(async () => {
   mkdirSync(SCREENSHOTS, { recursive: true });
@@ -93,14 +115,90 @@ test("lehnt falsche Zugangsdaten ab und meldet mit richtigen an", async () => {
   expect(await app.$("[role=alert]").isExisting()).toBe(false);
 });
 
+test("legt per Tastatur einen Eintrag an", async () => {
+  await app.keys("n");
+  await app.$("[role=dialog]").waitForDisplayed();
+  expect(await app.$("#start").getValue()).toBe("10:00");
+  await pick("activity", "umz beta");
+  await pick("service", "berat");
+  await fill("text", "Umzug geplant");
+  await fill("duration", "1,5");
+  await app.$("#text").click();
+  expect(await app.$("#end").getValue()).toBe("11:30");
+  screenshot("formular");
+  await app.keys([Key.Ctrl, Key.Enter]);
+  await dialogClosed();
+
+  await rowWith("Umzug geplant").waitForDisplayed();
+  const created = mock.entries.find((e) => e.text === "Umzug geplant")!;
+  expect(created).toMatchObject({
+    customers_id: 2,
+    projects_id: 21,
+    services_id: 102,
+    billable: 1,
+    time_since: toUtc(today, 600),
+    time_until: toUtc(today, 690),
+  });
+  expect(await app.$('[data-testid="week-total"]').getText()).toBe("3:30");
+});
+
+test("bearbeitet einen Eintrag", async () => {
+  await menu("Umzug geplant", "Bearbeiten");
+  await app.$("#end").waitForDisplayed();
+  await fill("end", "1115");
+  await button("Speichern").click();
+  await dialogClosed();
+  await rowWith("10:00–11:15").waitForDisplayed();
+  expect(mock.entries.find((e) => e.text === "Umzug geplant")!.time_until).toBe(toUtc(today, 675));
+});
+
+test("dupliziert einen Eintrag im Anschluss an den letzten", async () => {
+  await menu("Startseite gebaut", "Duplizieren");
+  await app.$("#start").waitForDisplayed();
+  expect(await app.$("#start").getValue()).toBe("11:15");
+  expect(await app.$("#end").getValue()).toBe("13:15");
+  await button("Speichern").click();
+  await dialogClosed();
+  await app.waitUntil(async () => (await rows().length) === 3);
+});
+
+test("zeigt Fehler von Clockodo im Formular", async () => {
+  await app.keys("n");
+  const suggestion = app.$('//button[@data-testid="suggestion"][contains(., "Umzug geplant")]');
+  await suggestion.waitForDisplayed();
+  await suggestion.click();
+  await fill("text", "abgelehnt");
+  await fill("end", "1400");
+  await button("Speichern").click();
+  const error = app.$("[role=dialog] [role=alert]");
+  await error.waitForDisplayed();
+  expect(await error.getText()).toBe("Zeitraum gesperrt");
+  await button("Abbrechen").click();
+  await dialogClosed();
+});
+
+test("löscht erst nach Rückfrage", async () => {
+  await menu("11:15–13:15", "Löschen");
+  await app.$("[role=alertdialog]").waitForDisplayed();
+  await button("Abbrechen").click();
+  await app.$("[role=alertdialog]").waitForExist({ reverse: true });
+  expect(mock.entries).toHaveLength(3);
+
+  await menu("11:15–13:15", "Löschen");
+  await app.$("[role=alertdialog]").waitForDisplayed();
+  await app.$("[role=alertdialog]").$("button=Löschen").click();
+  await app.waitUntil(async () => (await rows().length) === 2);
+  expect(mock.entries).toHaveLength(2);
+});
+
 test("wechselt Tag und Woche", async () => {
   await app.keys("w");
-  await app.$('h2*=2:00').waitForDisplayed();
+  await app.$('h2*=3:15').waitForDisplayed();
   screenshot("woche");
   await app.keys(Key.ArrowLeft);
   await app.waitUntil(async () => (await rows().length) === 0);
   await app.keys("t");
-  await app.waitUntil(async () => (await rows().length) === 1);
+  await app.waitUntil(async () => (await rows().length) === 2);
   await app.keys("d");
 });
 

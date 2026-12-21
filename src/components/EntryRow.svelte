@@ -1,11 +1,23 @@
 <script lang="ts">
-  import { totalMinutes } from "../services/entries";
+  import CopyIcon from "@lucide/svelte/icons/copy";
+  import EllipsisIcon from "@lucide/svelte/icons/ellipsis";
+  import PencilIcon from "@lucide/svelte/icons/pencil";
+  import TrashIcon from "@lucide/svelte/icons/trash-2";
+  import { buttonVariants } from "$lib/components/ui/button";
+  import * as DropdownMenu from "$lib/components/ui/dropdown-menu";
+  import { isEditable, totalMinutes } from "../services/entries";
   import { formatDuration, formatTime, minutesOfDay } from "../services/time";
   import { app } from "../stores/app.svelte";
   import type { Entry } from "../types";
 
-  let { entry }: { entry: Entry } = $props();
+  let {
+    entry,
+    onedit,
+    onduplicate,
+    ondelete,
+  }: { entry: Entry; onedit: () => void; onduplicate: () => void; ondelete: () => void } = $props();
 
+  const editable = $derived(isEditable(entry));
   const activity = $derived([entry.customers_name, entry.projects_name].filter(Boolean).join(" / "));
   const time = (iso: string) => formatTime(minutesOfDay(iso));
   const details = $derived(
@@ -25,8 +37,10 @@
     style:background-color={app.color(entry.customers_id)}
   ></span>
 
-  <div
-    class="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-4 text-sm sm:flex-nowrap"
+  <button
+    class="focus-visible:ring-ring/50 flex min-w-0 flex-1 flex-wrap items-baseline gap-x-4 rounded-md text-left text-sm outline-none enabled:cursor-pointer focus-visible:ring-3 sm:flex-nowrap"
+    disabled={!editable}
+    onclick={onedit}
   >
     <span class="text-muted-foreground w-24 shrink-0 tabular-nums">
       {time(entry.time_since)}{entry.time_until ? `–${time(entry.time_until)}` : ""}
@@ -43,5 +57,23 @@
       {:else if entry.duration === null}{app.t.running}
       {:else}{formatDuration(totalMinutes([entry]))}{/if}
     </span>
-  </div>
+  </button>
+
+  <DropdownMenu.Root>
+    <DropdownMenu.Trigger
+      class={buttonVariants({ variant: "ghost", size: "icon-sm" })}
+      aria-label={app.t.actions}><EllipsisIcon /></DropdownMenu.Trigger
+    >
+    <DropdownMenu.Content align="end" class="w-40">
+      <DropdownMenu.Item disabled={!editable} onSelect={onedit}
+        ><PencilIcon />{app.t.edit}</DropdownMenu.Item
+      >
+      <DropdownMenu.Item disabled={!editable} onSelect={onduplicate}
+        ><CopyIcon />{app.t.duplicate}</DropdownMenu.Item
+      >
+      <DropdownMenu.Item variant="destructive" onSelect={ondelete}
+        ><TrashIcon />{app.t.delete}</DropdownMenu.Item
+      >
+    </DropdownMenu.Content>
+  </DropdownMenu.Root>
 </li>

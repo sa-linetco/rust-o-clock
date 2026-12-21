@@ -4,8 +4,16 @@ import * as backend from "../services/backend";
 import { customerColor } from "../services/colors";
 import { byStart, entryDay } from "../services/entries";
 import { addDays, type Day, toDay, toUtc, weekOf } from "../services/time";
-import type { BackendError, Entry, MasterData, Session } from "../types";
+import type {
+  BackendError,
+  Entry,
+  EntryChanges,
+  MasterData,
+  NewEntry,
+  Session,
+} from "../types";
 
+const RECENT_DAYS = 30;
 const STALE_AFTER_MS = 60_000;
 
 const isBackendError = (e: unknown): e is BackendError =>
@@ -22,6 +30,8 @@ class AppStore {
   view = $state<"day" | "week">("day");
   /** Einträge der angezeigten Woche */
   entries = $state.raw<Entry[]>([]);
+  /** Einträge der letzten Wochen für Vorschläge */
+  recent = $state.raw<Entry[]>([]);
 
   language = navigator.language.toLowerCase().startsWith("de") ? "de" : "en";
   t = this.language === "de" ? de : en;
@@ -78,14 +88,17 @@ class AppStore {
     await this.refresh();
   }
 
-  /** Lädt Stammdaten und sichtbare Woche neu. */
+  /** Lädt Stammdaten, sichtbare Woche und Vorschläge neu. */
   async refresh() {
     try {
-      const [master] = await Promise.all([
+      const today = toDay(new Date());
+      const [master, recent] = await Promise.all([
         backend.loadMasterData(),
+        backend.listEntries(toUtc(addDays(today, -RECENT_DAYS)), toUtc(addDays(today, 1))),
         this.loadWeek(),
       ]);
       this.master = master;
+      this.recent = recent;
       this.#loadedAt = Date.now();
     } catch (e) {
       this.error = this.describe(e);
@@ -122,6 +135,34 @@ class AppStore {
 
   step(direction: 1 | -1) {
     return this.goTo(addDays(this.day, direction * (this.view === "week" ? 7 : 1)));
+  }
+
+  async create(entry: NewEntry) {
+    await backend.createEntry(entry);
+    await this.refresh();
+  }
+
+  async update(id: number, changes: EntryChanges) {
+    if (Object.keys(changes).length === 0) return;
+    await backend.updateEntry(id, changes);
+    await this.refresh();
+  }
+
+  async remove(id: number) {
+    try {
+      await backend.deleteEntry(id);
+    } catch (e) {
+      this.error = this.describe(e);
+    }
+    await this.refresh();
+  }
+
+  customerName(id: number) {
+    return this.#customers.get(id)?.name ?? "";
+  }
+
+  projectName(id: number | null) {
+    return id === null ? null : (this.master.projects.find((p) => p.id === id)?.name ?? "");
   }
 
   color(customerId: number): string {

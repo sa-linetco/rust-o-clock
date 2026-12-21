@@ -1,6 +1,7 @@
 # rust-o-clock
 
-Ein nativer Clockodo-Client für Linux: Zeiten in Tages- und Wochenansicht. Gebaut mit Tauri 2, Rust und Svelte 5.
+Ein nativer Clockodo-Client für Linux: Zeiten erfassen, bearbeiten und in Tages- und
+Wochenansicht verwalten. Gebaut mit Tauri 2, Rust und Svelte 5.
 
 ## Benutzen
 
@@ -16,6 +17,8 @@ Beim ersten Start fragt die App nach E-Mail-Adresse und API-Schlüssel (in Clock
 
 | Taste | Wirkung |
 |---|---|
+| `N` | Neuer Eintrag |
+| `Strg+Enter` | Formular speichern |
 | `←` / `→` | Tag oder Woche zurück / vor |
 | `T` | Heute |
 | `D` / `W` | Tages- / Wochenansicht |

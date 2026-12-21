@@ -39,6 +39,48 @@ export function formatTime(minutes: number): string {
   return `${pad(Math.floor(m / 60))}:${pad(m % 60)}`;
 }
 
+/** Versteht "9", "930", "0930", "9:30" und "9.30". */
+export function parseTime(input: string): number | null {
+  const match = /^(\d{1,2})(?:[:.]?(\d{2}))?$/.exec(input.trim());
+  if (!match) return null;
+  const hours = Number(match[1]);
+  const minutes = Number(match[2] ?? 0);
+  return hours < 24 && minutes < 60 ? hours * 60 + minutes : null;
+}
+
 export function formatDuration(minutes: number): string {
   return `${Math.floor(minutes / 60)}:${pad(minutes % 60)}`;
+}
+
+/** Versteht "1:30", "1,5", "2" (Stunden) und "45m". */
+export function parseDuration(input: string): number | null {
+  const text = input.trim().toLowerCase();
+  let match = /^(\d{1,2}):([0-5]\d)$/.exec(text);
+  let minutes: number;
+  if (match) minutes = Number(match[1]) * 60 + Number(match[2]);
+  else if ((match = /^(\d+)\s*m(?:in)?$/.exec(text))) minutes = Number(match[1]);
+  else if ((match = /^(\d*[.,]?\d+)\s*h?$/.exec(text)))
+    minutes = Math.round(Number(match[1].replace(",", ".")) * 60);
+  else return null;
+  return minutes > 0 && minutes < 1440 ? minutes : null;
+}
+
+export function formatDate(day: Day): string {
+  const [y, m, d] = day.split("-");
+  return `${d}.${m}.${y}`;
+}
+
+/** Versteht "20.12.2026", "20.12.26", "20.12." und "2026-12-20". */
+export function parseDate(input: string, currentYear: number): Day | null {
+  const text = input.trim();
+  const iso = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(text);
+  const local = /^(\d{1,2})[./](\d{1,2})(?:[./](\d{2}|\d{4})?)?$/.exec(text);
+  let parts: [number, number, number];
+  if (iso) parts = [Number(iso[1]), Number(iso[2]), Number(iso[3])];
+  else if (local) {
+    const year = local[3] ? Number(local[3]) : currentYear;
+    parts = [year < 100 ? 2000 + year : year, Number(local[2]), Number(local[1])];
+  } else return null;
+  const date = new Date(parts[0], parts[1] - 1, parts[2]);
+  return date.getMonth() === parts[1] - 1 && date.getDate() === parts[2] ? toDay(date) : null;
 }

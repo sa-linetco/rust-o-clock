@@ -56,6 +56,18 @@ export interface Entry {
   services_name: string | null;
 }
 
+export interface NewEntry {
+  customers_id: number;
+  projects_id: number | null;
+  services_id: number;
+  billable: number;
+  text: string;
+  time_since: string;
+  time_until: string;
+}
+
+export type EntryChanges = Partial<NewEntry> & { subprojects_id?: null };
+
 export interface BackendError {
   kind: "not_logged_in" | "unauthorized" | "network" | "api" | "keyring";
   message: string;

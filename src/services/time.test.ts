@@ -1,5 +1,43 @@
 import { describe, expect, test } from "vitest";
-import { addDays, formatDuration, formatTime, toUtc, weekOf } from "./time";
+import {
+  addDays,
+  formatDuration,
+  formatTime,
+  parseDate,
+  parseDuration,
+  parseTime,
+  toUtc,
+  weekOf,
+} from "./time";
+
+test.each([
+  ["9", 540],
+  ["930", 570],
+  ["0930", 570],
+  ["9:30", 570],
+  ["23.59", 1439],
+  ["24:00", null],
+  ["9:60", null],
+  ["abc", null],
+])("parseTime(%s)", (input, expected) => expect(parseTime(input)).toBe(expected));
+
+test.each([
+  ["1:30", 90],
+  ["1,5", 90],
+  ["2", 120],
+  [",25", 15],
+  ["45m", 45],
+  ["0", null],
+  ["x", null],
+])("parseDuration(%s)", (input, expected) => expect(parseDuration(input)).toBe(expected));
+
+test.each([
+  ["20.12.2026", "2026-12-20"],
+  ["1.2.27", "2027-02-01"],
+  ["20.12.", "2026-12-20"],
+  ["2026-12-20", "2026-12-20"],
+  ["31.2.2026", null],
+])("parseDate(%s)", (input, expected) => expect(parseDate(input, 2026)).toBe(expected));
 
 describe("Wochen", () => {
   test("beginnen je nach Konto am Montag oder Sonntag", () => {

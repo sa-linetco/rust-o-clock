@@ -1,13 +1,22 @@
 <script lang="ts">
   import ChevronLeft from "@lucide/svelte/icons/chevron-left";
   import ChevronRight from "@lucide/svelte/icons/chevron-right";
+  import PlusIcon from "@lucide/svelte/icons/plus";
   import RefreshIcon from "@lucide/svelte/icons/refresh-cw";
+  import * as AlertDialog from "$lib/components/ui/alert-dialog";
   import { Button } from "$lib/components/ui/button";
+  import EntryDialog from "../components/EntryDialog.svelte";
   import EntryRow from "../components/EntryRow.svelte";
   import WeekStrip from "../components/WeekStrip.svelte";
   import { totalMinutes } from "../services/entries";
   import { formatDuration, toDate, toDay } from "../services/time";
   import { app } from "../stores/app.svelte";
+  import type { Entry } from "../types";
+
+  type Editing = { mode: "new" | "edit" | "duplicate"; entry?: Entry };
+
+  let editing = $state<Editing | null>(null);
+  let deleting = $state<Entry | null>(null);
 
   const isWeek = $derived(app.view === "week");
   const days = $derived(
@@ -24,10 +33,11 @@
 
   function onkeydown(event: KeyboardEvent) {
     const target = event.target as HTMLElement;
-    if (event.defaultPrevented) return;
+    if (editing || deleting || event.defaultPrevented) return;
     if (event.ctrlKey || event.altKey || event.metaKey) return;
     if (target.closest("input, textarea, [role=menu], [role=dialog]")) return;
     const actions: Record<string, () => void> = {
+      n: () => (editing = { mode: "new" }),
       t: () => app.goTo(toDay(new Date())),
       d: () => (app.view = "day"),
       w: () => (app.view = "week"),
@@ -39,6 +49,11 @@
     if (!action) return;
     event.preventDefault();
     action();
+  }
+
+  function confirmDelete() {
+    if (deleting) void app.remove(deleting.id);
+    deleting = null;
   }
 </script>
 
@@ -83,6 +98,9 @@
       onclick={() => app.refresh()}
       ><RefreshIcon class={app.loading ? "motion-safe:animate-spin" : ""} /></Button
     >
+    <Button class="ml-1" title="N" onclick={() => (editing = { mode: "new" })}>
+      <PlusIcon />{app.t.newEntry}
+    </Button>
   </div>
 </header>
 
@@ -100,7 +118,12 @@
       {/if}
       <ul class="divide-y">
         {#each entries as entry (entry.id)}
-          <EntryRow {entry} />
+          <EntryRow
+            {entry}
+            onedit={() => (editing = { mode: "edit", entry })}
+            onduplicate={() => (editing = { mode: "duplicate", entry })}
+            ondelete={() => (deleting = entry)}
+          />
         {/each}
       </ul>
     </section>
@@ -111,3 +134,22 @@
     </p>
   {/if}
 </main>
+
+{#if editing}
+  <EntryDialog mode={editing.mode} entry={editing.entry} onclose={() => (editing = null)} />
+{/if}
+
+<AlertDialog.Root open={deleting !== null} onOpenChange={(open) => !open && (deleting = null)}>
+  <AlertDialog.Content>
+    <AlertDialog.Header>
+      <AlertDialog.Title>{app.t.deleteTitle}</AlertDialog.Title>
+      <AlertDialog.Description>{app.t.deleteHint}</AlertDialog.Description>
+    </AlertDialog.Header>
+    <AlertDialog.Footer>
+      <AlertDialog.Cancel>{app.t.cancel}</AlertDialog.Cancel>
+      <AlertDialog.Action variant="destructive" onclick={confirmDelete}
+        >{app.t.delete}</AlertDialog.Action
+      >
+    </AlertDialog.Footer>
+  </AlertDialog.Content>
+</AlertDialog.Root>
