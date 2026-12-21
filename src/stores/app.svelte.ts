@@ -7,9 +7,11 @@ import { byStart, entryDay, isEditable, toChanges, toForm, toNewEntry } from "..
 import { addDays, type Day, toDay, toUtc, weekOf } from "../services/time";
 import { isHidden, setVisible } from "../services/visibility";
 import type {
+  ActivityRef,
   BackendError,
   Entry,
   EntryChanges,
+  Favorite,
   MasterData,
   NewEntry,
   Session,
@@ -21,6 +23,16 @@ const STALE_AFTER_MS = 60_000;
 
 const isBackendError = (e: unknown): e is BackendError =>
   typeof e === "object" && e !== null && "kind" in e && "message" in e;
+
+export interface Activity {
+  customerId: number;
+  projectId: number | null;
+  value: string;
+  label: string;
+}
+
+/** Vorschlag für die Beschriftung, bis eine eigene eingetragen ist */
+const defaultLabel = (ref: ActivityRef) => [...(ref.project ?? ref.customer)].slice(0, 3).join("");
 
 class AppStore {
   status = $state<"starting" | "login" | "ready">("starting");
@@ -35,6 +47,7 @@ class AppStore {
     day_end: 16,
     colors: [],
     hidden: [],
+    favorites: [],
   });
   settingsPath = $state("");
   error = $state<string | null>(null);
@@ -65,6 +78,18 @@ class AppStore {
   weekEntries = $derived([...this.entriesByDay.values()].flat());
 
   #customers = $derived(new Map(this.master.customers.map((c) => [c.id, c])));
+  /** Alles, worauf gebucht werden kann, auch wenn es in der Auswahl ausgeblendet ist */
+  activities = $derived.by(() => {
+    const result: Activity[] = [];
+    for (const customer of this.master.customers.filter((c) => c.active)) {
+      result.push(this.activity(customer.id, null));
+      for (const project of this.master.projects)
+        if (project.customers_id === customer.id && project.active && !project.completed)
+          result.push(this.activity(customer.id, project.id));
+    }
+    return result.sort((a, b) => a.label.localeCompare(b.label, this.language));
+  });
+
   #request = 0;
   #pasting = false;
   #loadedAt = 0;
@@ -279,18 +304,63 @@ class AppStore {
     return this.#saveSettings({ ...this.settings, colors });
   }
 
+  /** Kunde mit oder ohne Projekt, wie er in Auswahllisten erscheint */
+  activity(customerId: number, projectId: number | null): Activity {
+    return {
+      customerId,
+      projectId,
+      value: `${customerId}:${projectId ?? ""}`,
+      label: [this.customerName(customerId), this.projectName(projectId)]
+        .filter(Boolean)
+        .join(" / "),
+    };
+  }
+
+  #ref(customerId: number, projectId: number | null): ActivityRef {
+    return {
+      customer_id: customerId,
+      customer: this.customerName(customerId),
+      project_id: projectId,
+      project: this.projectName(projectId),
+    };
+  }
+
+  addFavorite({ customerId, projectId }: Activity) {
+    const ref = this.#ref(customerId, projectId);
+    const favorite = { ...ref, label: defaultLabel(ref), service_id: null, service: null };
+    return this.changeSettings({ favorites: [...this.settings.favorites, favorite] });
+  }
+
+  changeFavorite(index: number, changes: Pick<Partial<Favorite>, "label" | "service_id">) {
+    const favorites = this.settings.favorites.map((favorite, i) => {
+      if (i !== index) return favorite;
+      const changed = { ...favorite, ...changes };
+      return {
+        ...changed,
+        label: changed.label.trim() || defaultLabel(favorite),
+        service: this.master.services.find((s) => s.id === changed.service_id)?.name ?? null,
+      };
+    });
+    return this.changeSettings({ favorites });
+  }
+
+  removeFavorite(index: number) {
+    return this.changeSettings({ favorites: this.settings.favorites.toSpliced(index, 1) });
+  }
+
+  moveFavoriteUp(index: number) {
+    const favorites = [...this.settings.favorites];
+    favorites.splice(index - 1, 0, ...favorites.splice(index, 1));
+    return this.changeSettings({ favorites });
+  }
+
   isHidden(customerId: number, projectId: number | null) {
     return isHidden(this.settings.hidden, customerId, projectId);
   }
 
   /** Legt fest, ob Kunden und Projekte in der Auswahl beim Erfassen erscheinen. */
   setVisible(activities: [customerId: number, projectId: number | null][], visible: boolean) {
-    const refs = activities.map(([customerId, projectId]) => ({
-      customer_id: customerId,
-      customer: this.customerName(customerId),
-      project_id: projectId,
-      project: this.projectName(projectId),
-    }));
+    const refs = activities.map(([customerId, projectId]) => this.#ref(customerId, projectId));
     return this.changeSettings({ hidden: setVisible(this.settings.hidden, refs, visible) });
   }
 

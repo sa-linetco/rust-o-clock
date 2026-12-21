@@ -51,3 +51,13 @@ export function normalizeHex(input: string): string | null {
   if (/^[0-9a-f]{3}$/.test(hex)) return `#${[...hex].map((c) => c + c).join("")}`;
   return null;
 }
+
+/** Schwarz oder Weiß, je nachdem was auf der Farbe besser lesbar ist (Kontrast nach WCAG) */
+export function textColorOn(hex: string): string {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const value = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+  });
+  const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  return (luminance + 0.05) / 0.05 > 1.05 / (luminance + 0.05) ? "#000000" : "#ffffff";
+}

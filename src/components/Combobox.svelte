@@ -18,11 +18,13 @@
     id,
     options,
     value,
+    placeholder,
     onchange,
   }: {
     id: string;
     options: Option[];
     value: string | null;
+    placeholder?: string;
     onchange: (value: string) => void;
   } = $props();
 
@@ -54,7 +56,7 @@
   >
     {@render swatch(selected?.color)}
     <span class="truncate {selected ? '' : 'text-muted-foreground'}"
-      >{selected?.label ?? app.t.choose}</span
+      >{selected?.label ?? placeholder ?? app.t.choose}</span
     >
     <ChevronsUpDown class="ml-auto opacity-50" />
   </Popover.Trigger>

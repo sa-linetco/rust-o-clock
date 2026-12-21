@@ -40,7 +40,10 @@ Kombination aus Kunde und Projekt. Ohne eigene Farbe gilt die Kundenfarbe.
 **Auswahl:** Kunden und Projekte lassen sich einzeln aus der Auswahl beim Erfassen ausblenden.
 Vorhandene Einträge bleiben sichtbar, neue Projekte erscheinen zunächst.
 
-**Lokale Konfiguration:** Farben, Sichtbarkeit, Wochenansicht und Sprache in `rust-o-clock.config.json` neben dem AppImage,
+**Favoriten:** Knöpfe im Formular in der Projektfarbe, die Kunde, Projekt und auf Wunsch die
+Leistung eintragen. Beschriftung und Reihenfolge sind einstellbar.
+
+**Lokale Konfiguration:** Farben, Favoriten, Sichtbarkeit, Wochenansicht und Sprache in `rust-o-clock.config.json` neben dem AppImage,
 ersatzweise im Konfigurationsordner des Benutzers.
 
 **Oberfläche:** responsiv, folgt dem hellen oder dunklen Systemmodus, per Tastatur bedienbar,

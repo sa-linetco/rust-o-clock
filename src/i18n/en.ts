@@ -53,6 +53,15 @@ export const en: Messages = {
   visibleHours: "Hours",
   showWeekend: "Show Saturday and Sunday",
   weekViewHint: "Bookings on weekends or outside these hours are always visible.",
+  general: "General",
+  favorites: "Favorites",
+  favoritesHint:
+    "Favorites appear as buttons when adding entries. You decide what they say and, optionally, the service.",
+  favoriteLabel: "Label",
+  addFavorite: "Add favorite …",
+  removeFavorite: "Remove favorite",
+  moveUp: "Move up",
+  noService: "Leave service unchanged",
   activities: "Customers and projects",
   activitiesHint:
     "Checkmark: listed when adding entries. Swatch: your own color instead of the customer color from Clockodo.",

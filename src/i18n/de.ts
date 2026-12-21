@@ -55,6 +55,15 @@ export const de = {
   visibleHours: "Zeitraum",
   showWeekend: "Samstag und Sonntag anzeigen",
   weekViewHint: "Buchungen am Wochenende oder außerhalb des Zeitraums sind immer sichtbar.",
+  general: "Allgemein",
+  favorites: "Favoriten",
+  favoritesHint:
+    "Favoriten erscheinen als Knöpfe beim Erfassen. Du bestimmst, was darauf steht, und auf Wunsch die Leistung.",
+  favoriteLabel: "Beschriftung",
+  addFavorite: "Favorit hinzufügen …",
+  removeFavorite: "Favorit entfernen",
+  moveUp: "Nach oben",
+  noService: "Leistung nicht vorbelegen",
   activities: "Kunden und Projekte",
   activitiesHint:
     "Haken: erscheint in der Auswahl beim Erfassen. Farbfeld: eigene Farbe statt der Kundenfarbe aus Clockodo.",

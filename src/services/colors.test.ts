@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { findRule, normalizeHex, withoutRule, withRule } from "./colors";
+import { findRule, normalizeHex, textColorOn, withoutRule, withRule } from "./colors";
 
 const rule = (project_id: number | null, color: string) => ({
   customer_id: 1,
@@ -23,4 +23,9 @@ test("prüft Farbeingaben", () => {
   expect(normalizeHex("ABC")).toBe("#aabbcc");
   expect(normalizeHex(" #A1b2C3 ")).toBe("#a1b2c3");
   expect(normalizeHex("rot")).toBeNull();
+});
+
+test("wählt lesbare Schrift auf hellen und dunklen Farben", () => {
+  expect(textColorOn("#f2b417")).toBe("#000000");
+  expect(textColorOn("#123456")).toBe("#ffffff");
 });

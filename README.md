@@ -18,7 +18,7 @@ Alternativ liest die App `CLOCKODO_API_USER` und `CLOCKODO_API_KEY` aus Umgebung
 einer `.env` in dem Ordner, aus dem sie gestartet wird, oder neben dem AppImage. Sind beide Werte
 gesetzt, meldet sie sich damit automatisch an. Sie haben Vorrang vor dem Schlüsselbund.
 
-Sprache, Wochenansicht sowie Farben und Sichtbarkeit von Kunden und Projekten stehen in `rust-o-clock.config.json` im selben
+Sprache, Wochenansicht, Favoriten sowie Farben und Sichtbarkeit von Kunden und Projekten stehen in `rust-o-clock.config.json` im selben
 Ordner wie das AppImage. Ist der Ordner nicht beschreibbar, liegt die Datei unter
 `~/.config/rust-o-clock/`. Den genutzten Pfad zeigen die Einstellungen.
 

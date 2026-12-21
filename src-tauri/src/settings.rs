@@ -29,6 +29,18 @@ pub struct HiddenActivity {
     pub project: Option<String>,
 }
 
+/// Knopf im Formular, der Kunde, Projekt und auf Wunsch die Leistung einträgt.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Favorite {
+    pub label: String,
+    pub customer_id: i64,
+    pub customer: String,
+    pub project_id: Option<i64>,
+    pub project: Option<String>,
+    pub service_id: Option<i64>,
+    pub service: Option<String>,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Settings {
@@ -41,6 +53,7 @@ pub struct Settings {
     pub day_end: u8,
     pub colors: Vec<ColorRule>,
     pub hidden: Vec<HiddenActivity>,
+    pub favorites: Vec<Favorite>,
 }
 
 impl Default for Settings {
@@ -52,6 +65,7 @@ impl Default for Settings {
             day_end: 16,
             colors: Vec::new(),
             hidden: Vec::new(),
+            favorites: Vec::new(),
         }
     }
 }
@@ -140,6 +154,15 @@ mod tests {
                 customer: "Kunde".into(),
                 project_id: Some(2),
                 project: Some("Projekt".into()),
+            }],
+            favorites: vec![Favorite {
+                label: "Int".into(),
+                customer_id: 1,
+                customer: "Kunde".into(),
+                project_id: Some(2),
+                project: Some("Projekt".into()),
+                service_id: None,
+                service: None,
             }],
         }
     }

@@ -215,6 +215,7 @@ test("speichert Farben je Kunde und Projekt neben dem AppImage", async () => {
   await hex.waitForExist({ reverse: true });
 
   await button("Einstellungen").click();
+  await button("Kunden und Projekte").click();
   await app.$('button[aria-label="Farbe ändern: Alpha GmbH / Support"]').click();
   await app.$('button[aria-label="#8bc34a"]').click();
   await app.$('button[aria-label="#8bc34a"]').waitForExist({ reverse: true });
@@ -252,6 +253,7 @@ test("blendet Kunden und Projekte in der Auswahl aus", async () => {
   const toggle = (name: string) => app.$(`input[aria-label="In Auswahl zeigen: ${name}"]`).click();
 
   await button("Einstellungen").click();
+  await button("Kunden und Projekte").click();
   await toggle("Alpha GmbH / Support");
   await toggle("Beta AG");
   screenshot("auswahlliste");
@@ -266,10 +268,49 @@ test("blendet Kunden und Projekte in der Auswahl aus", async () => {
   await dialogClosed();
 
   await button("Einstellungen").click();
+  await button("Kunden und Projekte").click();
   await button("Alle zeigen").click();
   await app.keys(Key.Escape);
   await dialogClosed();
   expect(await offered()).toHaveLength(5);
+});
+
+test("füllt Kunde, Projekt und Leistung über Favoriten mit eigener Beschriftung", async () => {
+  await button("Einstellungen").click();
+  await button("Favoriten").click();
+  await pick("favorite-add", "support");
+  await pick("favorite-add", "umzug");
+  const label = app.$('input[aria-label="Beschriftung: Alpha GmbH / Support"]');
+  await label.setValue("Hilfe");
+  await pick("favorite-service-0", "berat");
+  await app.pause(200);
+  screenshot("favoriten");
+  await app.keys(Key.Escape);
+  await dialogClosed();
+  expect(JSON.parse(readFileSync(configFile, "utf8")).favorites).toMatchObject([
+    { label: "Hilfe", customer_id: 1, project_id: 12, service_id: 102, service: "Beratung" },
+    { label: "Umz", customer_id: 2, project_id: 21, service_id: null },
+  ]);
+
+  await app.keys("n");
+  const favorite = (name: string) => app.$(`//button[@data-testid="favorite"][.="${name}"]`);
+  await favorite("Hilfe").waitForDisplayed();
+  expect(await favorite("Hilfe").getAttribute("aria-pressed")).toBe("false");
+  expect((await favorite("Hilfe").getCSSProperty("background-color")).parsed.hex).toBe("#8bc34a");
+  await favorite("Hilfe").click();
+  expect(await favorite("Hilfe").getAttribute("aria-pressed")).toBe("true");
+  expect(await app.$("#activity").getProperty("textContent")).toContain("Alpha GmbH / Support");
+  expect(await app.$("#service").getProperty("textContent")).toContain("Beratung");
+  await app.pause(200);
+  screenshot("favorit-gewaehlt");
+
+  // Ohne hinterlegte Leistung bleibt die bisherige stehen.
+  await favorite("Umz").click();
+  expect(await favorite("Hilfe").getAttribute("aria-pressed")).toBe("false");
+  expect(await app.$("#activity").getProperty("textContent")).toContain("Beta AG / Umzug");
+  expect(await app.$("#service").getProperty("textContent")).toContain("Beratung");
+  await app.keys(Key.Escape);
+  await dialogClosed();
 });
 
 test("zeigt Montag bis Freitag und das Wochenende nur mit Buchungen", async () => {

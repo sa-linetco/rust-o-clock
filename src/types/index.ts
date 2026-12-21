@@ -82,6 +82,13 @@ export interface ColorRule extends ActivityRef {
   color: string;
 }
 
+/** Knopf im Formular, der Kunde, Projekt und auf Wunsch die Leistung einträgt */
+export interface Favorite extends ActivityRef {
+  label: string;
+  service_id: number | null;
+  service: string | null;
+}
+
 export interface Settings {
   language: "de" | "en" | null;
   show_weekend: boolean;
@@ -91,6 +98,7 @@ export interface Settings {
   colors: ColorRule[];
   /** In der Auswahl beim Erfassen ausgeblendet */
   hidden: ActivityRef[];
+  favorites: Favorite[];
 }
 
 export interface BackendError {

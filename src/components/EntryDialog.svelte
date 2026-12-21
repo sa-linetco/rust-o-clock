@@ -26,6 +26,7 @@
   } from "../services/time";
   import { app } from "../stores/app.svelte";
   import type { Entry } from "../types";
+  import FavoriteButton from "./FavoriteButton.svelte";
   import Combobox, { type Option } from "./Combobox.svelte";
 
   let {
@@ -77,35 +78,19 @@
   let busy = $state(false);
   let error = $state<string | null>(null);
 
+  const activity = $derived(customerId === null ? null : app.activity(customerId, projectId).value);
   const startMinutes = $derived(parseTime(start));
   const endMinutes = $derived(parseTime(end));
   const day = $derived(parseDate(date, new Date().getFullYear()));
 
-  const activityKey = (customer: number, project: number | null) => `${customer}:${project ?? ""}`;
-  const activityLabel = (customer: number, project: number | null) =>
-    [app.customerName(customer), app.projectName(project)].filter(Boolean).join(" / ");
-
+  /** Ausgeblendetes erscheint nur, solange es ausgewählt ist. */
   const activityOptions = $derived.by((): Option[] => {
-    const pairs: [number, number | null][] = [];
-    for (const customer of app.master.customers) {
-      const current = customer.id === first.customerId;
-      if (customer.active || (current && first.projectId === null)) pairs.push([customer.id, null]);
-      for (const project of app.master.projects) {
-        if (project.customers_id !== customer.id) continue;
-        const usable = customer.active && project.active && !project.completed;
-        if (usable || project.id === first.projectId) pairs.push([customer.id, project.id]);
-      }
-    }
-    const isCurrent = (customer: number, project: number | null) =>
-      customer === first.customerId && project === first.projectId;
-    return pairs
-      .filter(([customer, project]) => isCurrent(customer, project) || !app.isHidden(customer, project))
-      .map(([customer, project]) => ({
-        value: activityKey(customer, project),
-        label: activityLabel(customer, project),
-        color: app.color(customer, project),
-      }))
-      .sort((a, b) => a.label.localeCompare(b.label, app.language));
+    const original = first.customerId && app.activity(first.customerId, first.projectId);
+    const activities = app.activities.filter(
+      (a) => a.value === activity || !app.isHidden(a.customerId, a.projectId),
+    );
+    if (original && !activities.some((a) => a.value === original.value)) activities.push(original);
+    return activities.map((a) => ({ ...a, color: app.color(a.customerId, a.projectId) }));
   });
 
   const serviceOptions = $derived(
@@ -120,7 +105,8 @@
       ? recentActivities(app.recent, 20)
           .filter(
             (a) =>
-              activityOptions.some((o) => o.value === activityKey(a.customerId, a.projectId)) &&
+              !app.isHidden(a.customerId, a.projectId) &&
+              app.activities.some((o) => o.value === app.activity(a.customerId, a.projectId).value) &&
               serviceOptions.some((o) => o.value === String(a.serviceId)),
           )
           .slice(0, 5)
@@ -135,6 +121,18 @@
       app.master.projects.find((p) => p.id === projectId) ??
       app.master.customers.find((c) => c.id === customerId);
     billable = source?.billable_default ?? true;
+  }
+
+  const favorites = $derived(
+    app.settings.favorites
+      .map((f) => ({ ...f, activity: app.activity(f.customer_id, f.project_id) }))
+      .filter((f) => app.activities.some((a) => a.value === f.activity.value)),
+  );
+
+  function applyFavorite(favorite: (typeof favorites)[number]) {
+    chooseActivity(favorite.activity.value);
+    const service = String(favorite.service_id);
+    if (serviceOptions.some((o) => o.value === service)) serviceId = favorite.service_id;
   }
 
   function applySuggestion(activity: Activity) {
@@ -207,8 +205,22 @@
     showCloseButton={false}
     {onkeydown}
   >
-    <Dialog.Header>
+    <Dialog.Header class="flex-row flex-wrap items-center justify-between gap-x-4">
       <Dialog.Title>{mode === "edit" ? app.t.editEntry : app.t.newEntry}</Dialog.Title>
+      {#if favorites.length}
+        <div class="flex flex-wrap gap-2.5 p-1" role="group" aria-label={app.t.favorites}>
+          {#each favorites as favorite, i (i)}
+            <FavoriteButton
+              label={favorite.label}
+              description={[favorite.activity.label, favorite.service].filter(Boolean).join(", ")}
+              color={app.color(favorite.customer_id, favorite.project_id)}
+              selected={favorite.activity.value === activity &&
+                (favorite.service_id === null || favorite.service_id === serviceId)}
+              onclick={() => applyFavorite(favorite)}
+            />
+          {/each}
+        </div>
+      {/if}
     </Dialog.Header>
 
     <form class="grid min-w-0 gap-4" onsubmit={save}>
@@ -222,14 +234,14 @@
                 size="sm"
                 class="max-w-full font-normal"
                 data-testid="suggestion"
-                title={activityLabel(s.customerId, s.projectId)}
+                title={app.activity(s.customerId, s.projectId).label}
                 onclick={() => applySuggestion(s)}
               >
                 <span
                   class="size-2 shrink-0 rounded-full"
                   style:background-color={app.color(s.customerId, s.projectId)}
                 ></span>
-                <span class="truncate">{s.text || activityLabel(s.customerId, s.projectId)}</span>
+                <span class="truncate">{s.text || app.activity(s.customerId, s.projectId).label}</span>
               </Button>
             {/each}
           </div>
@@ -242,7 +254,7 @@
           <Combobox
             id="activity"
             options={activityOptions}
-            value={customerId === null ? null : activityKey(customerId, projectId)}
+            value={activity}
             onchange={chooseActivity}
           />
         </div>
