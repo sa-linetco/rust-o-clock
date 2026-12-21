@@ -20,6 +20,15 @@ pub struct ColorRule {
     pub color: String,
 }
 
+/// Kombination, die in der Auswahl beim Erfassen nicht erscheint. Aufbau wie `ColorRule`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct HiddenActivity {
+    pub customer_id: i64,
+    pub customer: String,
+    pub project_id: Option<i64>,
+    pub project: Option<String>,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Settings {
@@ -31,6 +40,7 @@ pub struct Settings {
     pub day_start: u8,
     pub day_end: u8,
     pub colors: Vec<ColorRule>,
+    pub hidden: Vec<HiddenActivity>,
 }
 
 impl Default for Settings {
@@ -41,6 +51,7 @@ impl Default for Settings {
             day_start: 6,
             day_end: 16,
             colors: Vec::new(),
+            hidden: Vec::new(),
         }
     }
 }
@@ -123,6 +134,12 @@ mod tests {
                 project_id: None,
                 project: None,
                 color: "#112233".into(),
+            }],
+            hidden: vec![HiddenActivity {
+                customer_id: 1,
+                customer: "Kunde".into(),
+                project_id: Some(2),
+                project: Some("Projekt".into()),
             }],
         }
     }

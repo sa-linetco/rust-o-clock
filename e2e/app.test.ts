@@ -234,6 +234,44 @@ const hours = async () => {
   return [labels[0], labels.at(-1)];
 };
 
+test("blendet Kunden und Projekte in der Auswahl aus", async () => {
+  const offered = async () => {
+    await app.keys("n");
+    await app.$("#activity").click();
+    await app.$("[data-slot=command-input]").waitForDisplayed();
+    // Nicht getText: Das liefert während der Einblendung noch leere Texte.
+    const labels = await app.execute(() =>
+      [...document.querySelectorAll("[data-slot=command-item]")].map((e) => e.textContent!.trim()),
+    );
+    await app.keys(Key.Escape);
+    await app.$("[data-slot=command-input]").waitForExist({ reverse: true });
+    await app.keys(Key.Escape);
+    await dialogClosed();
+    return labels;
+  };
+  const toggle = (name: string) => app.$(`input[aria-label="In Auswahl zeigen: ${name}"]`).click();
+
+  await button("Einstellungen").click();
+  await toggle("Alpha GmbH / Support");
+  await toggle("Beta AG");
+  screenshot("auswahlliste");
+  await app.keys(Key.Escape);
+  await dialogClosed();
+  expect(await offered()).toEqual(["Alpha GmbH", "Alpha GmbH / Webseite"]);
+  // Vorhandene Einträge bleiben sichtbar und behalten beim Bearbeiten ihr Projekt.
+  await menu("Umzug geplant", "Bearbeiten");
+  await app.$("#activity").waitForDisplayed();
+  expect(await app.$("#activity").getProperty("textContent")).toContain("Beta AG / Umzug");
+  await app.keys(Key.Escape);
+  await dialogClosed();
+
+  await button("Einstellungen").click();
+  await button("Alle zeigen").click();
+  await app.keys(Key.Escape);
+  await dialogClosed();
+  expect(await offered()).toHaveLength(5);
+});
+
 test("zeigt Montag bis Freitag und das Wochenende nur mit Buchungen", async () => {
   await app.keys("t");
   // Läuft der Test am Wochenende, ist der heutige Tag gebucht und damit zusätzlich sichtbar.

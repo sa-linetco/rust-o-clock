@@ -37,7 +37,10 @@ Kopieren, Ausschneiden und Einfügen per Tastatur, Ziel ist die gewählte Tagess
 **Farben:** Clockodo kennt nur eine Farbe je Kunde. Die App bietet zusätzlich eigene Farben je
 Kombination aus Kunde und Projekt. Ohne eigene Farbe gilt die Kundenfarbe.
 
-**Lokale Konfiguration:** Farben, Wochenansicht und Sprache in `rust-o-clock.config.json` neben dem AppImage,
+**Auswahl:** Kunden und Projekte lassen sich einzeln aus der Auswahl beim Erfassen ausblenden.
+Vorhandene Einträge bleiben sichtbar, neue Projekte erscheinen zunächst.
+
+**Lokale Konfiguration:** Farben, Sichtbarkeit, Wochenansicht und Sprache in `rust-o-clock.config.json` neben dem AppImage,
 ersatzweise im Konfigurationsordner des Benutzers.
 
 **Oberfläche:** responsiv, folgt dem hellen oder dunklen Systemmodus, per Tastatur bedienbar,

@@ -96,7 +96,10 @@
         if (usable || project.id === first.projectId) pairs.push([customer.id, project.id]);
       }
     }
+    const isCurrent = (customer: number, project: number | null) =>
+      customer === first.customerId && project === first.projectId;
     return pairs
+      .filter(([customer, project]) => isCurrent(customer, project) || !app.isHidden(customer, project))
       .map(([customer, project]) => ({
         value: activityKey(customer, project),
         label: activityLabel(customer, project),

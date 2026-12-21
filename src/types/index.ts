@@ -70,11 +70,15 @@ export interface NewEntry {
 
 export type EntryChanges = Partial<NewEntry>;
 
-export interface ColorRule {
+/** Kunde mit Projekt oder ohne (`null`). Die Namen machen die Konfigurationsdatei lesbar. */
+export interface ActivityRef {
   customer_id: number;
   customer: string;
   project_id: number | null;
   project: string | null;
+}
+
+export interface ColorRule extends ActivityRef {
   color: string;
 }
 
@@ -85,6 +89,8 @@ export interface Settings {
   day_start: number;
   day_end: number;
   colors: ColorRule[];
+  /** In der Auswahl beim Erfassen ausgeblendet */
+  hidden: ActivityRef[];
 }
 
 export interface BackendError {

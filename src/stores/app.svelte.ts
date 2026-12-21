@@ -5,6 +5,7 @@ import { customerColor, findRule, withoutRule, withRule } from "../services/colo
 import type { Span } from "../services/calendar";
 import { byStart, entryDay, isEditable, toChanges, toForm, toNewEntry } from "../services/entries";
 import { addDays, type Day, toDay, toUtc, weekOf } from "../services/time";
+import { isHidden, setVisible } from "../services/visibility";
 import type {
   BackendError,
   Entry,
@@ -33,6 +34,7 @@ class AppStore {
     day_start: 6,
     day_end: 16,
     colors: [],
+    hidden: [],
   });
   settingsPath = $state("");
   error = $state<string | null>(null);
@@ -275,6 +277,21 @@ class AppStore {
         })
       : withoutRule(this.settings.colors, customerId, projectId);
     return this.#saveSettings({ ...this.settings, colors });
+  }
+
+  isHidden(customerId: number, projectId: number | null) {
+    return isHidden(this.settings.hidden, customerId, projectId);
+  }
+
+  /** Legt fest, ob Kunden und Projekte in der Auswahl beim Erfassen erscheinen. */
+  setVisible(activities: [customerId: number, projectId: number | null][], visible: boolean) {
+    const refs = activities.map(([customerId, projectId]) => ({
+      customer_id: customerId,
+      customer: this.customerName(customerId),
+      project_id: projectId,
+      project: this.projectName(projectId),
+    }));
+    return this.changeSettings({ hidden: setVisible(this.settings.hidden, refs, visible) });
   }
 
   changeSettings(changes: Partial<Settings>) {
