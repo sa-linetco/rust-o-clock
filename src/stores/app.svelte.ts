@@ -26,13 +26,19 @@ class AppStore {
   /** E-Mail-Adresse aus der .env, falls dort Zugangsdaten stehen */
   envUser = $state<string | null>(null);
   master = $state.raw<MasterData>({ customers: [], projects: [], services: [] });
-  settings = $state.raw<Settings>({ language: null, colors: [] });
+  settings = $state.raw<Settings>({
+    language: null,
+    show_weekend: false,
+    day_start: 6,
+    day_end: 16,
+    colors: [],
+  });
   settingsPath = $state("");
   error = $state<string | null>(null);
   loading = $state(false);
 
+  /** Ein Tag der angezeigten Woche */
   day = $state<Day>(toDay(new Date()));
-  view = $state<"day" | "week">("day");
   /** Einträge der angezeigten Woche */
   entries = $state.raw<Entry[]>([]);
   /** Einträge der letzten Wochen für Vorschläge */
@@ -48,6 +54,9 @@ class AppStore {
     for (const entry of [...this.entries].sort(byStart)) result.get(entryDay(entry))?.push(entry);
     return result;
   });
+
+  /** Ohne Einträge, die am Rand in die Nachbarwoche gehören */
+  weekEntries = $derived([...this.entriesByDay.values()].flat());
 
   #customers = $derived(new Map(this.master.customers.map((c) => [c.id, c])));
   #request = 0;
@@ -163,7 +172,7 @@ class AppStore {
   }
 
   step(direction: 1 | -1) {
-    return this.goTo(addDays(this.day, direction * (this.view === "week" ? 7 : 1)));
+    return this.goTo(addDays(this.day, direction * 7));
   }
 
   async create(entry: NewEntry) {
@@ -215,8 +224,8 @@ class AppStore {
     return this.#saveSettings({ ...this.settings, colors });
   }
 
-  setLanguage(language: Settings["language"]) {
-    return this.#saveSettings({ ...this.settings, language });
+  changeSettings(changes: Partial<Settings>) {
+    return this.#saveSettings({ ...this.settings, ...changes });
   }
 
   async #saveSettings(settings: Settings) {

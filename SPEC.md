@@ -25,13 +25,16 @@ einer `.env`, meldet sich die App damit automatisch an.
 Durchsuchbare Auswahl von Kunde, Projekt und Leistung. Vorschläge aus zuletzt verwendeten
 Tätigkeiten. Startzeit aus dem letzten Eintrag, Dauer aus Start und Ende (und umgekehrt).
 
-**Übersicht:** Tages- und Wochenansicht mit Summen, Navigation, Sprung zu heute, manuelles
-Aktualisieren.
+**Übersicht:** Wochenkalender mit Tagen als Spalten, kräftigeren Linien zur vollen Stunde und
+feinen im 15-Minuten-Raster, dazu die aktuelle Uhrzeit. Tages- und Wochensummen, Navigation,
+Sprung zu heute, manuelles Aktualisieren. Einstellbar sind der Zeitraum (Standard 06:00 bis
+16:00) und ob das Wochenende erscheint (Standard nein). Buchungen am Wochenende oder außerhalb
+des Zeitraums sind immer sichtbar.
 
 **Farben:** Clockodo kennt nur eine Farbe je Kunde. Die App bietet zusätzlich eigene Farben je
 Kombination aus Kunde und Projekt. Ohne eigene Farbe gilt die Kundenfarbe.
 
-**Lokale Konfiguration:** Farben und Sprache in `rust-o-clock.config.json` neben dem AppImage,
+**Lokale Konfiguration:** Farben, Wochenansicht und Sprache in `rust-o-clock.config.json` neben dem AppImage,
 ersatzweise im Konfigurationsordner des Benutzers.
 
 **Oberfläche:** responsiv, folgt dem hellen oder dunklen Systemmodus, per Tastatur bedienbar,

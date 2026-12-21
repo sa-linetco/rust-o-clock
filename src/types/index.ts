@@ -78,6 +78,10 @@ export interface ColorRule {
 
 export interface Settings {
   language: "de" | "en" | null;
+  show_weekend: boolean;
+  /** Volle Stunden */
+  day_start: number;
+  day_end: number;
   colors: ColorRule[];
 }
 

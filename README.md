@@ -1,7 +1,6 @@
 # rust-o-clock
 
-Ein nativer Clockodo-Client für Linux: Zeiten erfassen, bearbeiten und in Tages- und
-Wochenansicht verwalten. Gebaut mit Tauri 2, Rust und Svelte 5.
+Ein nativer Clockodo-Client für Linux: Zeiten erfassen, bearbeiten und im Wochenkalender verwalten. Gebaut mit Tauri 2, Rust und Svelte 5.
 
 ## Benutzen
 
@@ -19,17 +18,16 @@ Alternativ liest die App `CLOCKODO_API_USER` und `CLOCKODO_API_KEY` aus Umgebung
 einer `.env` in dem Ordner, aus dem sie gestartet wird, oder neben dem AppImage. Sind beide Werte
 gesetzt, meldet sie sich damit automatisch an. Sie haben Vorrang vor dem Schlüsselbund.
 
-Sprache und eigene Farben je Kunde und Projekt stehen in `rust-o-clock.config.json` im selben
+Sprache, Wochenansicht und eigene Farben je Kunde und Projekt stehen in `rust-o-clock.config.json` im selben
 Ordner wie das AppImage. Ist der Ordner nicht beschreibbar, liegt die Datei unter
 `~/.config/rust-o-clock/`. Den genutzten Pfad zeigen die Einstellungen.
 
 | Taste | Wirkung |
 |---|---|
-| `N` | Neuer Eintrag |
+| `N` | Neuer Eintrag (oder Klick ins Raster) |
 | `Strg+Enter` | Formular speichern |
-| `←` / `→` | Tag oder Woche zurück / vor |
-| `T` | Heute |
-| `D` / `W` | Tages- / Wochenansicht |
+| `←` / `→` | Woche zurück / vor |
+| `T` | Aktuelle Woche |
 | `R` | Aktualisieren |
 
 ## Entwickeln

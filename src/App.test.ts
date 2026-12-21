@@ -3,6 +3,11 @@ import { cleanup, render, screen } from "@testing-library/svelte";
 import { afterEach, expect, test } from "vitest";
 import App from "./App.svelte";
 
+const settings = {
+  settings: { language: "de", show_weekend: false, day_start: 6, day_end: 16, colors: [] },
+  path: "/tmp/config.json",
+};
+
 afterEach(() => {
   cleanup();
   clearMocks();
@@ -10,9 +15,7 @@ afterEach(() => {
 
 test("fragt ohne gespeicherte Zugangsdaten nach der Anmeldung", async () => {
   mockIPC((command) =>
-    command === "load_settings"
-      ? { settings: { language: "de", colors: [] }, path: "/tmp/config.json" }
-      : null,
+    command === "load_settings" ? settings : null,
   );
   render(App);
   expect(await screen.findByRole("button", { name: "Verbinden" })).toBeTruthy();
@@ -22,7 +25,7 @@ test("nennt den Grund, wenn die Anmeldung nicht wiederhergestellt werden kann", 
   mockIPC((command) => {
     if (command === "env_user") return "a@example.com";
     if (command === "restore_session") throw { kind: "network", message: "offline" };
-    return { settings: { language: "de", colors: [] }, path: "/tmp/config.json" };
+    return settings;
   });
   render(App);
   expect((await screen.findByRole("alert")).textContent).toContain("nicht erreichbar");

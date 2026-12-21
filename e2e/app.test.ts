@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, expect, test } from "vitest";
 import { type Browser, Key, remote } from "webdriverio";
-import { toDay, toUtc } from "../src/services/time";
+import { addDays, toDay, toUtc, weekOf } from "../src/services/time";
 import { KEY, MockClockodo, USER } from "./mock-clockodo";
 
 const BINARY = process.env.APP_BINARY ?? "/cache/target/debug/rust-o-clock";
@@ -13,6 +13,7 @@ const SCREENSHOTS = "e2e/screenshots";
 
 const mock = new MockClockodo();
 const today = toDay(new Date());
+const lastWeek = weekOf(addDays(today, -7), true);
 // Die App legt ihre Konfiguration neben diese (nicht vorhandene) AppImage-Datei.
 const appDir = mkdtempSync(join(tmpdir(), "rust-o-clock-"));
 const configFile = join(appDir, "rust-o-clock.config.json");
@@ -49,7 +50,7 @@ async function portOpen(port: number) {
 const button = (label: string) =>
   app.$(`//button[normalize-space()="${label}" or @aria-label="${label}"]`);
 const rows = () => app.$$('[data-testid="entry"]');
-const rowWith = (text: string) => app.$(`//li[@data-testid="entry"][contains(., "${text}")]`);
+const rowWith = (text: string) => app.$(`//*[@data-testid="entry"][contains(., "${text}")]`);
 /** Direkt vom X-Server, weil der WebKit-Treiber bei ruhender Seite hängen bleiben kann. */
 const screenshot = (name: string) =>
   execFileSync("import", ["-window", "rust-o-clock", `${SCREENSHOTS}/${name}.png`]);
@@ -84,6 +85,14 @@ beforeAll(async () => {
     text: "Startseite gebaut",
     time_since: toUtc(today, 8 * 60),
     time_until: toUtc(today, 10 * 60),
+  });
+  mock.add({
+    customers_id: 2,
+    services_id: 102,
+    billable: 0,
+    text: "Samstagseinsatz",
+    time_since: toUtc(lastWeek[5], 17 * 60),
+    time_until: toUtc(lastWeek[5], 18 * 60 + 30),
   });
   const url = await mock.listen();
   // Eigene Prozessgruppe, damit am Ende auch Treiber und App beendet werden.
@@ -188,13 +197,13 @@ test("löscht erst nach Rückfrage", async () => {
   await app.$("[role=alertdialog]").waitForDisplayed();
   await button("Abbrechen").click();
   await app.$("[role=alertdialog]").waitForExist({ reverse: true });
-  expect(mock.entries).toHaveLength(3);
+  expect(mock.entries).toHaveLength(4);
 
   await menu("11:15–13:15", "Löschen");
   await app.$("[role=alertdialog]").waitForDisplayed();
   await app.$("[role=alertdialog]").$("button=Löschen").click();
   await app.waitUntil(async () => (await rows().length) === 2);
-  expect(mock.entries).toHaveLength(2);
+  expect(mock.entries).toHaveLength(3);
 });
 
 test("speichert Farben je Kunde und Projekt neben dem AppImage", async () => {
@@ -219,21 +228,60 @@ test("speichert Farben je Kunde und Projekt neben dem AppImage", async () => {
   ]);
 });
 
-test("wechselt Tag, Woche und Sprache", async () => {
-  await app.keys("w");
-  await app.$('h2*=3:15').waitForDisplayed();
-  screenshot("woche");
-  await app.keys(Key.ArrowLeft);
-  await app.waitUntil(async () => (await rows().length) === 0);
-  await app.keys("t");
-  await app.waitUntil(async () => (await rows().length) === 2);
-  await app.keys("d");
+const columns = () => app.$$('[data-testid^="column-"]').length;
+const hours = async () => {
+  const labels = await app.$$('[data-testid="hour"]').map((label) => label.getText());
+  return [labels[0], labels.at(-1)];
+};
 
+test("zeigt Montag bis Freitag und das Wochenende nur mit Buchungen", async () => {
+  await app.keys("t");
+  // Läuft der Test am Wochenende, ist der heutige Tag gebucht und damit zusätzlich sichtbar.
+  const isWeekend = [0, 6].includes(new Date().getDay());
+  expect(await columns()).toBe(isWeekend ? 6 : 5);
+  expect(await hours()).toEqual(["06:00", "15:00"]);
+  screenshot("woche");
+
+  await app.keys(Key.ArrowLeft);
+  await rowWith("Samstagseinsatz").waitForDisplayed();
+  expect(await columns()).toBe(6);
+  expect(await app.$(`[data-testid="column-${lastWeek[5]}"]`).isExisting()).toBe(true);
+  // Die Buchung bis 18:30 erweitert den Zeitraum.
+  expect(await hours()).toEqual(["06:00", "18:00"]);
+  screenshot("wochenende");
+  await app.keys("t");
+  await rowWith("Startseite gebaut").waitForDisplayed();
+});
+
+test("legt per Klick ins Raster einen Eintrag zur passenden Zeit an", async () => {
+  const cell = app.$(`[data-testid="column-${today}"] > button`);
+  // Bezugspunkt ist die Mitte der Spalte, also 11:00 bei 06:00 bis 16:00.
+  const { height } = await cell.getSize();
+  await cell.click({ y: Math.round(((13.3 - 11) / 10) * height) });
+  await app.$("#start").waitForDisplayed();
+  expect(await app.$("#start").getValue()).toBe("13:15");
+  expect(await app.$("#end").getValue()).toBe("14:15");
+  await app.keys(Key.Escape);
+  await dialogClosed();
+});
+
+test("stellt Zeitraum, Wochenende und Sprache um", async () => {
   await button("Einstellungen").click();
+  await app.$("#day-start").selectByAttribute("value", "7");
+  await app.$("#day-end").selectByAttribute("value", "20");
+  await app.$("#show-weekend").click();
   await button("English").click();
   await button("Close").click();
   await dialogClosed();
   expect(await button("New entry").isDisplayed()).toBe(true);
+  expect(await columns()).toBe(7);
+  expect(await hours()).toEqual(["07:00", "19:00"]);
+  expect(JSON.parse(readFileSync(configFile, "utf8"))).toMatchObject({
+    language: "en",
+    show_weekend: true,
+    day_start: 7,
+    day_end: 20,
+  });
 });
 
 test("passt sich schmalen Fenstern an", async () => {

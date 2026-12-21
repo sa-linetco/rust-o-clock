@@ -20,12 +20,39 @@ pub struct ColorRule {
     pub color: String,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Settings {
     /// "de", "en" oder null für die Systemsprache
     pub language: Option<String>,
+    /// Samstag und Sonntag auch ohne Buchungen zeigen
+    pub show_weekend: bool,
+    /// Sichtbarer Zeitraum der Woche in vollen Stunden
+    pub day_start: u8,
+    pub day_end: u8,
     pub colors: Vec<ColorRule>,
+}
+
+impl Default for Settings {
+    fn default() -> Self {
+        Self {
+            language: None,
+            show_weekend: false,
+            day_start: 6,
+            day_end: 16,
+            colors: Vec::new(),
+        }
+    }
+}
+
+impl Settings {
+    fn check(self) -> std::result::Result<Self, String> {
+        if self.day_start < self.day_end && self.day_end <= 24 {
+            Ok(self)
+        } else {
+            Err("day_start muss vor day_end liegen, day_end höchstens 24 sein".into())
+        }
+    }
 }
 
 /// Neben dem AppImage, sofern der Ordner beschreibbar ist, sonst im Konfigurationsordner.
@@ -57,6 +84,8 @@ fn is_writable(dir: &Path) -> bool {
 pub fn load(path: &Path) -> Result<Settings> {
     match fs::read_to_string(path) {
         Ok(json) => serde_json::from_str(&json)
+            .map_err(|e| e.to_string())
+            .and_then(Settings::check)
             .map_err(|e| Error::Settings(format!("{} ist ungültig: {e}", path.display()))),
         Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(Settings::default()),
         Err(e) => Err(Error::Settings(format!("{}: {e}", path.display()))),
@@ -85,6 +114,9 @@ mod tests {
     fn example() -> Settings {
         Settings {
             language: Some("de".into()),
+            show_weekend: true,
+            day_start: 7,
+            day_end: 19,
             colors: vec![ColorRule {
                 customer_id: 1,
                 customer: "Kunde".into(),
@@ -118,6 +150,20 @@ mod tests {
         assert_eq!(load(&file).unwrap(), Settings::default());
         save(&file, &example()).unwrap();
         assert_eq!(load(&file).unwrap(), example());
+    }
+
+    #[test]
+    fn older_files_get_defaults_for_new_options() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join(FILE_NAME);
+        fs::write(&file, r#"{"language": "en", "colors": []}"#).unwrap();
+        let settings = load(&file).unwrap();
+        assert_eq!(
+            (settings.show_weekend, settings.day_start, settings.day_end),
+            (false, 6, 16)
+        );
+        fs::write(&file, r#"{"day_start": 18, "day_end": 8}"#).unwrap();
+        assert!(load(&file).is_err());
     }
 
     #[test]

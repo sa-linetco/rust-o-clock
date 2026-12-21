@@ -2,6 +2,7 @@
   import { Button } from "$lib/components/ui/button";
   import * as Dialog from "$lib/components/ui/dialog";
   import { Input } from "$lib/components/ui/input";
+  import { formatTime } from "../services/time";
   import { app } from "../stores/app.svelte";
   import type { Settings } from "../types";
   import ColorPicker from "./ColorPicker.svelte";
@@ -9,6 +10,9 @@
   let { onclose }: { onclose: () => void } = $props();
 
   let search = $state("");
+
+  const hours = Array.from({ length: 25 }, (_, hour) => hour);
+  const hourLabel = (hour: number) => (hour === 24 ? "24:00" : formatTime(hour * 60));
 
   const languages = $derived<[Settings["language"], string][]>([
     [null, app.t.systemLanguage],
@@ -41,7 +45,7 @@
 
 <Dialog.Root open onOpenChange={(open) => !open && onclose()}>
   <Dialog.Content
-    class="max-h-[calc(100dvh-2rem)] grid-rows-[auto_auto_auto_minmax(0,1fr)_auto] overflow-x-hidden overflow-y-auto sm:max-w-lg"
+    class="max-h-[calc(100dvh-2rem)] grid-rows-[auto_auto_auto_auto_minmax(0,1fr)_auto] overflow-x-hidden overflow-y-auto sm:max-w-lg"
     showCloseButton={false}
   >
     <Dialog.Header>
@@ -64,10 +68,50 @@
             size="sm"
             variant={app.settings.language === value ? "secondary" : "ghost"}
             aria-pressed={app.settings.language === value}
-            onclick={() => app.setLanguage(value)}>{label}</Button
+            onclick={() => app.changeSettings({ language: value })}>{label}</Button
           >
         {/each}
       </div>
+    </section>
+
+    <section class="grid gap-2">
+      <h3 class="font-medium">{app.t.weekView}</h3>
+      <div class="flex flex-wrap items-center gap-2">
+        <label for="day-start" class="mr-auto">{app.t.visibleHours}</label>
+        <select
+          id="day-start"
+          class="bg-background focus-visible:ring-ring/50 h-8 rounded-lg border px-2 outline-none focus-visible:ring-3"
+          value={app.settings.day_start}
+          onchange={(e) => app.changeSettings({ day_start: Number(e.currentTarget.value) })}
+        >
+          {#each hours.filter((h) => h < app.settings.day_end) as hour (hour)}
+            <option value={hour}>{hourLabel(hour)}</option>
+          {/each}
+        </select>
+        –
+        <select
+          id="day-end"
+          aria-label={app.t.end}
+          class="bg-background focus-visible:ring-ring/50 h-8 rounded-lg border px-2 outline-none focus-visible:ring-3"
+          value={app.settings.day_end}
+          onchange={(e) => app.changeSettings({ day_end: Number(e.currentTarget.value) })}
+        >
+          {#each hours.filter((h) => h > app.settings.day_start) as hour (hour)}
+            <option value={hour}>{hourLabel(hour)}</option>
+          {/each}
+        </select>
+      </div>
+      <label class="flex items-center gap-2">
+        <input
+          id="show-weekend"
+          type="checkbox"
+          class="accent-primary size-4"
+          checked={app.settings.show_weekend}
+          onchange={(e) => app.changeSettings({ show_weekend: e.currentTarget.checked })}
+        />
+        {app.t.showWeekend}
+      </label>
+      <p class="text-muted-foreground">{app.t.weekViewHint}</p>
     </section>
 
     <section class="flex min-h-48 min-w-0 flex-col gap-2">
