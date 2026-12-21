@@ -1,0 +1,62 @@
+export interface User {
+  id: number;
+  name: string;
+  weekstart_monday: boolean;
+}
+
+export interface Session {
+  user: User;
+  email: string;
+  keyring_error: string | null;
+}
+
+export interface Customer {
+  id: number;
+  name: string;
+  color: number;
+  active: boolean;
+  billable_default: boolean;
+}
+
+export interface Project {
+  id: number;
+  customers_id: number;
+  name: string;
+  active: boolean;
+  completed: boolean;
+  billable_default: boolean;
+}
+
+export interface Service {
+  id: number;
+  name: string;
+  active: boolean;
+}
+
+export interface MasterData {
+  customers: Customer[];
+  projects: Project[];
+  services: Service[];
+}
+
+/** type 1 ist ein Zeiteintrag, 2 und 3 sind Pauschalen. */
+export interface Entry {
+  id: number;
+  type: number;
+  customers_id: number;
+  projects_id: number | null;
+  services_id: number | null;
+  billable: number;
+  text: string | null;
+  time_since: string;
+  time_until: string | null;
+  duration: number | null;
+  customers_name: string | null;
+  projects_name: string | null;
+  services_name: string | null;
+}
+
+export interface BackendError {
+  kind: "not_logged_in" | "unauthorized" | "network" | "api" | "keyring";
+  message: string;
+}
