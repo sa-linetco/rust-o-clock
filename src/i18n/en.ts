@@ -76,6 +76,7 @@ export const en: Messages = {
   approved: "Approved",
   declined: "Declined",
   withdraw: "Withdraw request",
+  pendingLocked: "To change it, withdraw it and request it again.",
   approvedLocked: "Approved absences can only be changed by someone who manages absences.",
   deleteAbsenceTitle: "Delete absence?",
   deleteAbsenceHint: "The absence will be removed from Clockodo as well.",

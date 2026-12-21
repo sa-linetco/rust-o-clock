@@ -612,6 +612,11 @@ test("zeigt Mitarbeitern nur, was sie mit Abwesenheiten tun dürfen", async () =
 
   await bar(0).click();
   await button("Antrag zurückziehen").waitForDisplayed();
+  expect(await app.$('[data-testid="absence-details"]').getProperty("textContent")).toContain(
+    "Zum Ändern zurückziehen und neu beantragen.",
+  );
+  await app.pause(200);
+  screenshot("antrag");
   expect(await actions()).toBe(1);
   await button("Antrag zurückziehen").click();
   await app.$("[role=alertdialog]").$("button=Löschen").click();

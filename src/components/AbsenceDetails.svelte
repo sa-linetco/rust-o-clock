@@ -58,6 +58,13 @@
   const canDelete = $derived(absence.manageable || absence.status === PENDING);
   const deleteLabel = $derived(absence.status === PENDING ? app.t.withdraw : app.t.delete);
 
+  /** Warum es keinen Knopf zum Bearbeiten gibt */
+  const hint = $derived.by(() => {
+    if (absence.manageable) return null;
+    if (absence.status === APPROVED) return app.t.approvedLocked;
+    return absence.status === PENDING && isSupported(absence.type) ? app.t.pendingLocked : null;
+  });
+
   function run(action: (absence: Absence) => void) {
     action(absence);
     onclose();
@@ -120,8 +127,7 @@
           >
         {/if}
       </div>
-    {:else if absence.status === APPROVED}
-      <p class="text-muted-foreground text-xs">{app.t.approvedLocked}</p>
     {/if}
+    {#if hint}<p class="text-muted-foreground text-xs">{hint}</p>{/if}
   </Popover.Content>
 </Popover.Root>

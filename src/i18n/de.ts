@@ -78,6 +78,7 @@ export const de = {
   approved: "Genehmigt",
   declined: "Abgelehnt",
   withdraw: "Antrag zurückziehen",
+  pendingLocked: "Zum Ändern zurückziehen und neu beantragen.",
   approvedLocked: "Genehmigtes kann nur ändern, wer Abwesenheiten verwalten darf.",
   deleteAbsenceTitle: "Abwesenheit löschen?",
   deleteAbsenceHint: "Die Abwesenheit wird auch in Clockodo entfernt.",

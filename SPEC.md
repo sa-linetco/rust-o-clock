@@ -40,6 +40,8 @@ Krankmeldung für ganze Tage.
 Alle übrigen Arten werden nur angezeigt. Stunden für den Überstundenabbau ergeben sich aus den
 Sollstunden der gewählten Tage. Ob etwas beantragt oder sofort genehmigt ist, entscheidet Clockodo.
 Genehmigtes ändern kann nur, wer Abwesenheiten verwalten darf, offene Anträge sind zurückziehbar.
+Die App bietet nur an, was die API kann: Ein Antrag lässt sich nicht bearbeiten, und das wird auch
+nicht durch heimliches Löschen und Neuanlegen nachgebildet.
 Feiertage aus Clockodo stehen in derselben Zeile, halbe mit „½“.
 
 **Farben:** Clockodo kennt nur eine Farbe je Kunde. Die App bietet zusätzlich eigene Farben je
