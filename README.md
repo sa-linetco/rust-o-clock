@@ -18,13 +18,13 @@ Alternativ liest die App `CLOCKODO_API_USER` und `CLOCKODO_API_KEY` aus Umgebung
 einer `.env` in dem Ordner, aus dem sie gestartet wird, oder neben dem AppImage. Sind beide Werte
 gesetzt, meldet sie sich damit automatisch an. Sie haben Vorrang vor dem Schlüsselbund.
 
-Sprache, Wochenansicht, Favoriten sowie Farben und Sichtbarkeit von Kunden und Projekten stehen in `rust-o-clock.config.json` im selben
+Sprache, Wochenansicht, Favoriten sowie Farben und Sichtbarkeit von Kunden, Projekten und Leistungen stehen in `rust-o-clock.config.json` im selben
 Ordner wie das AppImage. Ist der Ordner nicht beschreibbar, liegt die Datei unter
 `~/.config/rust-o-clock/`. Den genutzten Pfad zeigen die Einstellungen.
 
-Ein Klick wählt einen Eintrag aus und zeigt seine Details mit Bearbeiten, Duplizieren und Löschen.
-Ein Klick ins leere Raster wählt die Tagesspalte, ein Doppelklick legt dort einen Eintrag über 15
-Minuten an, Aufziehen mit der Maus einen längeren.
+Ein Klick ins leere Raster legt an der angezeigten Stelle einen Eintrag über 15 Minuten an, Aufziehen
+mit der Maus einen längeren. Ein Klick auf einen Eintrag wählt ihn aus und zeigt seine Details, ein
+Klick auf den Tageskopf wählt die Spalte für `N` und zum Einfügen ohne Maus.
 Einträge lassen sich verschieben, auch auf andere Tage, und an der oberen oder unteren Kante
 verlängern oder verkürzen. `Esc` bricht das Ziehen ab.
 
@@ -32,7 +32,7 @@ verlängern oder verkürzen. `Esc` bricht das Ziehen ab.
 |---|---|
 | `N` | Neuer Eintrag in der gewählten Spalte |
 | `Strg+C` / `Strg+X` | Gewählten Eintrag kopieren / ausschneiden |
-| `Strg+V` | In die gewählte Spalte einfügen, zur gleichen Uhrzeit |
+| `Strg+V` | In die Spalte unter der Maus einfügen, zur gleichen Uhrzeit |
 | `Enter` | Details des fokussierten Eintrags |
 | `Strg+Enter` | Formular speichern |
 | `←` / `→` | Woche zurück / vor |

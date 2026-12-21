@@ -140,7 +140,6 @@ async fn live_entry_lifecycle() {
             projects_id: None,
             subprojects_id: None,
             services_id: service.id,
-            billable: 0,
             text: "rust-o-clock Live-Test".into(),
             time_since: "2026-12-19T03:00:00Z".into(),
             time_until: "2026-12-19T03:15:00Z".into(),

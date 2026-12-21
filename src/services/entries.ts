@@ -10,7 +10,6 @@ export interface EntryForm {
   day: Day;
   start: number;
   end: number;
-  billable: boolean;
 }
 
 export interface Activity {
@@ -18,7 +17,6 @@ export interface Activity {
   projectId: number | null;
   serviceId: number;
   text: string;
-  billable: boolean;
 }
 
 const DEFAULT_START = 9 * 60;
@@ -55,7 +53,6 @@ export function toForm(entry: Entry): EntryForm {
     day: entryDay(entry),
     start: minutesOfDay(entry.time_since),
     end: minutesOfDay(entry.time_until!),
-    billable: entry.billable > 0,
   };
 }
 
@@ -68,7 +65,6 @@ export function toNewEntry(form: EntryForm, source?: Entry): NewEntry {
     projects_id: form.projectId,
     ...(sameProject && { subprojects_id: source.subprojects_id }),
     services_id: form.serviceId!,
-    billable: form.billable ? 1 : 0,
     text: form.text.trim(),
     time_since: toUtc(form.day, form.start),
     time_until: toUtc(form.day, form.end < form.start ? form.end + 1440 : form.end),
@@ -79,7 +75,12 @@ export function toNewEntry(form: EntryForm, source?: Entry): NewEntry {
  * Nur tatsächlich geänderte Felder. So bleiben Sekunden gestoppter Zeiten, der Status
  * "abgerechnet" und Teilprojekte erhalten, solange niemand sie anfasst.
  */
-export function toChanges(entry: Entry, form: EntryForm): EntryChanges {
+export function toChanges(
+  entry: Entry,
+  form: EntryForm,
+  /** Vorgabe des neuen Projekts, Abgerechnetes bleibt abgerechnet */
+  billableDefault?: boolean,
+): EntryChanges {
   const before = toForm(entry);
   const after = toNewEntry(form);
   const changes: EntryChanges = {};
@@ -87,9 +88,10 @@ export function toChanges(entry: Entry, form: EntryForm): EntryChanges {
     changes.customers_id = after.customers_id;
     changes.projects_id = after.projects_id;
     changes.subprojects_id = null;
+    if (billableDefault !== undefined && entry.billable !== 2)
+      changes.billable = billableDefault ? 1 : 0;
   }
   if (form.serviceId !== before.serviceId) changes.services_id = after.services_id;
-  if (form.billable !== before.billable) changes.billable = after.billable;
   if (after.text !== before.text.trim()) changes.text = after.text;
   if (form.day !== before.day || form.start !== before.start || form.end !== before.end) {
     changes.time_since = after.time_since;
@@ -108,7 +110,6 @@ export function recentActivities(entries: Entry[], limit: number): Activity[] {
       projectId: e.projects_id,
       serviceId: e.services_id,
       text: e.text ?? "",
-      billable: e.billable > 0,
     };
     const key = JSON.stringify([e.customers_id, e.projects_id, e.services_id, activity.text]);
     if (!seen.has(key)) seen.set(key, activity);

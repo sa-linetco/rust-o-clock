@@ -5,6 +5,7 @@
   import { app } from "../stores/app.svelte";
   import type { Settings } from "../types";
   import ActivitySettings from "./ActivitySettings.svelte";
+  import ServiceSettings from "./ServiceSettings.svelte";
   import FavoriteSettings from "./FavoriteSettings.svelte";
 
   let { onclose }: { onclose: () => void } = $props();
@@ -21,9 +22,10 @@
   const tabs = $derived([
     ["general", app.t.general],
     ["activities", app.t.activities],
+    ["services", app.t.services],
     ["favorites", app.t.favorites],
   ] as const);
-  let tab = $state<"general" | "activities" | "favorites">("general");
+  let tab = $state<"general" | "activities" | "services" | "favorites">("general");
 </script>
 
 <Dialog.Root open onOpenChange={(open) => !open && onclose()}>
@@ -40,7 +42,7 @@
         <button
           type="button"
           role="tab"
-          class="focus-visible:ring-ring/50 aria-selected:bg-background min-w-0 flex-1 truncate rounded-md px-2 py-1 outline-none focus-visible:ring-3 aria-selected:shadow-xs"
+          class="focus-visible:ring-ring/50 aria-selected:bg-background min-w-0 flex-auto truncate rounded-md px-2 py-1 outline-none focus-visible:ring-3 aria-selected:shadow-xs"
           aria-selected={tab === value}
           onclick={() => (tab = value)}>{label}</button
         >
@@ -115,6 +117,8 @@
 
     {:else if tab === "activities"}
       <ActivitySettings />
+    {:else if tab === "services"}
+      <ServiceSettings />
     {:else}
       <FavoriteSettings />
     {/if}

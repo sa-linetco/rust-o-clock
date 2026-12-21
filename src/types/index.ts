@@ -62,13 +62,12 @@ export interface NewEntry {
   projects_id: number | null;
   subprojects_id?: number | null;
   services_id: number;
-  billable: number;
   text: string;
   time_since: string;
   time_until: string;
 }
 
-export type EntryChanges = Partial<NewEntry>;
+export type EntryChanges = Partial<NewEntry> & { billable?: number };
 
 /** Kunde mit Projekt oder ohne (`null`). Die Namen machen die Konfigurationsdatei lesbar. */
 export interface ActivityRef {
@@ -98,6 +97,7 @@ export interface Settings {
   colors: ColorRule[];
   /** In der Auswahl beim Erfassen ausgeblendet */
   hidden: ActivityRef[];
+  hidden_services: { id: number; name: string }[];
   favorites: Favorite[];
 }
 

@@ -272,7 +272,7 @@ test("blendet Kunden und Projekte in der Auswahl aus", async () => {
   await button("Alle zeigen").click();
   await app.keys(Key.Escape);
   await dialogClosed();
-  expect(await offered()).toHaveLength(5);
+  expect(await offered()).toHaveLength(6);
 });
 
 test("füllt Kunde, Projekt und Leistung über Favoriten mit eigener Beschriftung", async () => {
@@ -313,12 +313,54 @@ test("füllt Kunde, Projekt und Leistung über Favoriten mit eigener Beschriftun
   await dialogClosed();
 });
 
+test("blendet Leistungen in der Auswahl aus", async () => {
+  await button("Einstellungen").click();
+  await button("Leistungen").click();
+  await app.$('input[aria-label="In Auswahl zeigen: Beratung"]').click();
+  screenshot("leistungen");
+  await app.keys(Key.Escape);
+  await dialogClosed();
+
+  await app.keys("n");
+  await app.$("#service").click();
+  await app.$("[data-slot=command-input]").waitForDisplayed();
+  const labels = await app.execute(() =>
+    [...document.querySelectorAll("[data-slot=command-item]")].map((e) => e.textContent!.trim()),
+  );
+  expect(labels).toEqual(["Entwicklung"]);
+  await app.keys(Key.Escape);
+  await app.$("[data-slot=command-input]").waitForExist({ reverse: true });
+
+  // Lange Namen sind in der Kundenliste vollständig zu lesen.
+  await app.$("#activity").click();
+  await app.$("[data-slot=command-input]").waitForDisplayed();
+  await app.pause(200);
+  screenshot("kundenliste");
+  const cutOff = await app.execute(
+    () =>
+      [...document.querySelectorAll("[data-slot=command-item] span")].filter(
+        (e) => e.scrollWidth > e.clientWidth && e.textContent,
+      ).length,
+  );
+  expect(cutOff).toBe(0);
+  await app.keys(Key.Escape);
+  await app.$("[data-slot=command-input]").waitForExist({ reverse: true });
+  await app.keys(Key.Escape);
+  await dialogClosed();
+});
+
 test("zeigt Montag bis Freitag und das Wochenende nur mit Buchungen", async () => {
   await app.keys("t");
   // Läuft der Test am Wochenende, ist der heutige Tag gebucht und damit zusätzlich sichtbar.
   const isWeekend = [0, 6].includes(new Date().getDay());
   expect(await columns()).toBe(isWeekend ? 6 : 5);
-  expect(await hours()).toEqual(["06:00", "15:00"]);
+  expect(await hours()).toEqual(["06:00", "16:00"]);
+  // Auch die Uhrzeit am Ende des Zeitraums ist ganz im Fenster.
+  const endVisible = await app.execute(() => {
+    const labels = document.querySelectorAll('[data-testid="hour"]');
+    return labels[labels.length - 1].getBoundingClientRect().bottom <= window.innerHeight;
+  });
+  expect(endVisible).toBe(true);
   screenshot("woche");
 
   await app.keys(Key.ArrowLeft);
@@ -326,7 +368,7 @@ test("zeigt Montag bis Freitag und das Wochenende nur mit Buchungen", async () =
   expect(await columns()).toBe(6);
   expect(await app.$(`[data-testid="column-${lastWeek[5]}"]`).isExisting()).toBe(true);
   // Die Buchung bis 18:30 erweitert den Zeitraum.
-  expect(await hours()).toEqual(["06:00", "18:00"]);
+  expect(await hours()).toEqual(["06:00", "19:00"]);
   screenshot("wochenende");
   await app.keys("t");
   await rowWith("Startseite gebaut").waitForDisplayed();
@@ -347,15 +389,23 @@ async function clickAt(day: string, hour: number, times = 1) {
   await pointer.perform();
 }
 
-test("legt per Doppelklick ins Raster einen Eintrag zur passenden Zeit an", async () => {
-  await clickAt(today, 13.3);
-  expect(await app.$("[role=dialog]").isExisting()).toBe(false);
-  await clickAt(today, 13.3, 2);
-  await app.$("#start").waitForDisplayed();
-  expect(await app.$("#start").getValue()).toBe("13:15");
-  expect(await app.$("#end").getValue()).toBe("13:30");
-  await app.keys(Key.Escape);
-  await dialogClosed();
+test("zeigt unter der Maus die Startzeit und legt dort per Klick an", async () => {
+  await app.action("pointer").move({ ...(await point(today, 13.3)), origin: "viewport" }).perform();
+  const preview = app.$('[data-testid="slot-preview"]');
+  await preview.waitForDisplayed();
+  expect(await preview.getProperty("textContent")).toMatch(/^\s*Start\s+13:15\s*$/);
+  screenshot("vorschau");
+
+  // Auch wer aus Gewohnheit doppelt klickt, behält das Formular offen.
+  for (const times of [1, 2]) {
+    await clickAt(today, 13.3, times);
+    await app.$("#start").waitForDisplayed();
+    await app.pause(300);
+    expect(await app.$("#start").getValue()).toBe("13:15");
+    expect(await app.$("#end").getValue()).toBe("13:30");
+    await app.keys(Key.Escape);
+    await dialogClosed();
+  }
 });
 
 /** Ein Werktag derselben Woche, der nicht heute ist */
@@ -378,7 +428,7 @@ test("zeigt per Klick eine Detailkarte und lässt den Eintrag ausgewählt", asyn
   expect(await app.$("[role=dialog]").isExisting()).toBe(false);
 });
 
-test("kopiert und verschiebt mit Strg+C, Strg+X und Strg+V in die gewählte Spalte", async () => {
+test("kopiert und verschiebt mit Strg+C, Strg+X und Strg+V in die Spalte unter der Maus oder die gewählte", async () => {
   const matching = () => mock.entries.filter((e) => e.text === "Startseite gebaut");
   const original = matching()[0].id;
   const blocks = (day: string) =>
@@ -386,7 +436,9 @@ test("kopiert und verschiebt mit Strg+C, Strg+X und Strg+V in die gewählte Spal
 
   await clickAt(today, 9);
   await app.keys([Key.Ctrl, "c"]);
-  await clickAt(otherDay, 14);
+  // Eingefügt wird ohne Klick in die Spalte unter der Maus.
+  await app.keys(Key.Escape);
+  await app.action("pointer").move({ ...(await point(otherDay, 14)), origin: "viewport" }).perform();
   await app.keys([Key.Ctrl, "v"]);
   await app.waitUntil(async () => (await blocks(otherDay)) === 1);
   expect(matching()).toHaveLength(2);
@@ -401,7 +453,7 @@ test("kopiert und verschiebt mit Strg+C, Strg+X und Strg+V in die gewählte Spal
   // Die Kopie ist ausgewählt. Ausschneiden allein ändert in Clockodo nichts.
   await app.keys([Key.Ctrl, "x"]);
   expect(matching()).toHaveLength(2);
-  await clickAt(today, 14);
+  await app.$(`[data-testid="day-${today}"] button`).click();
   await app.keys([Key.Ctrl, "v"]);
   await app.waitUntil(async () => (await blocks(otherDay)) === 0);
   expect(matching()).toHaveLength(2);
@@ -470,7 +522,7 @@ test("stellt Zeitraum, Wochenende und Sprache um", async () => {
   await dialogClosed();
   expect(await button("New entry").isDisplayed()).toBe(true);
   expect(await columns()).toBe(7);
-  expect(await hours()).toEqual(["07:00", "19:00"]);
+  expect(await hours()).toEqual(["07:00", "20:00"]);
   expect(JSON.parse(readFileSync(configFile, "utf8"))).toMatchObject({
     language: "en",
     show_weekend: true,

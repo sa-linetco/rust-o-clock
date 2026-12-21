@@ -56,19 +56,18 @@
       projectId: source?.projectId ?? null,
       serviceId: source?.serviceId ?? null,
       text: source?.text ?? "",
-      billable: source?.billable ?? true,
       day,
       start,
       end,
     };
   }
 
+  const openedAt = performance.now();
   const first = untrack(initial);
   let customerId = $state(first.customerId);
   let projectId = $state(first.projectId);
   let serviceId = $state(first.serviceId);
   let text = $state(first.text);
-  let billable = $state(first.billable);
   let date = $state(formatDate(first.day));
   let start = $state(formatTime(first.start));
   let end = $state(first.end === null ? "" : formatTime(first.end));
@@ -93,9 +92,15 @@
     return activities.map((a) => ({ ...a, color: app.color(a.customerId, a.projectId) }));
   });
 
+  const isActiveService = (id: number | null) =>
+    app.master.services.some((s) => s.id === id && s.active);
+
   const serviceOptions = $derived(
     app.master.services
-      .filter((s) => s.active || s.id === first.serviceId)
+      .filter(
+        (s) =>
+          (s.active && !app.isServiceHidden(s.id)) || s.id === first.serviceId || s.id === serviceId,
+      )
       .map((s) => ({ value: String(s.id), label: s.name }))
       .sort((a, b) => a.label.localeCompare(b.label, app.language)),
   );
@@ -107,7 +112,8 @@
             (a) =>
               !app.isHidden(a.customerId, a.projectId) &&
               app.activities.some((o) => o.value === app.activity(a.customerId, a.projectId).value) &&
-              serviceOptions.some((o) => o.value === String(a.serviceId)),
+              !app.isServiceHidden(a.serviceId) &&
+              isActiveService(a.serviceId),
           )
           .slice(0, 5)
       : [],
@@ -117,10 +123,6 @@
     const [customer, project] = value.split(":");
     customerId = Number(customer);
     projectId = project ? Number(project) : null;
-    const source =
-      app.master.projects.find((p) => p.id === projectId) ??
-      app.master.customers.find((c) => c.id === customerId);
-    billable = source?.billable_default ?? true;
   }
 
   const favorites = $derived(
@@ -131,12 +133,11 @@
 
   function applyFavorite(favorite: (typeof favorites)[number]) {
     chooseActivity(favorite.activity.value);
-    const service = String(favorite.service_id);
-    if (serviceOptions.some((o) => o.value === service)) serviceId = favorite.service_id;
+    if (isActiveService(favorite.service_id)) serviceId = favorite.service_id;
   }
 
   function applySuggestion(activity: Activity) {
-    ({ customerId, projectId, serviceId, text, billable } = activity);
+    ({ customerId, projectId, serviceId, text } = activity);
   }
 
   function timesChanged() {
@@ -176,7 +177,6 @@
       projectId,
       serviceId,
       text,
-      billable,
       day,
       start: startMinutes,
       end: endMinutes,
@@ -184,7 +184,10 @@
     busy = true;
     error = null;
     try {
-      if (mode === "edit" && entry) await app.update(entry.id, toChanges(entry, form));
+      if (mode === "edit" && entry) await app.update(
+          entry.id,
+          toChanges(entry, form, app.billableDefault(customerId, projectId)),
+        );
       else await app.create(toNewEntry(form, entry));
       onclose();
     } catch (e) {
@@ -200,7 +203,9 @@
 </script>
 
 <Dialog.Root open onOpenChange={(open) => !open && onclose()}>
+  <!-- Ein gewohnheitsmäßiger Doppelklick ins Raster soll das Formular nicht gleich schließen. -->
   <Dialog.Content
+    onInteractOutside={(event) => performance.now() - openedAt < 500 && event.preventDefault()}
     class="max-h-[calc(100dvh-2rem)] overflow-x-hidden overflow-y-auto sm:max-w-lg"
     showCloseButton={false}
     {onkeydown}
@@ -248,7 +253,7 @@
         </div>
       {/if}
 
-      <div class="grid min-w-0 gap-4 sm:grid-cols-[3fr_2fr]">
+      <div class="grid min-w-0 gap-4">
         <div class="grid min-w-0 gap-1.5">
           <Label for="activity">{app.t.customerProject}</Label>
           <Combobox
@@ -313,11 +318,6 @@
       {#if startMinutes !== null && endMinutes !== null && endMinutes < startMinutes}
         <p class="text-muted-foreground text-xs">{app.t.nextDayHint}</p>
       {/if}
-
-      <label class="flex items-center gap-2 text-sm">
-        <input type="checkbox" class="accent-primary size-4" bind:checked={billable} />
-        {app.t.billable}
-      </label>
 
       {#if error}<p role="alert" class="text-destructive text-sm">{error}</p>{/if}
 

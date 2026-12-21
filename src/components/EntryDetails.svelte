@@ -85,7 +85,6 @@
       {app.t.oClock}
       <span class="ml-auto">{durationLabel(entry, app.t)}</span>
     </p>
-    {#if labels.status}<p class="text-muted-foreground text-xs">{labels.status}</p>{/if}
     <div class="flex gap-3">
       {#each buttons as { label, icon: Icon, action, enabled } (label)}
         <Button

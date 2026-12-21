@@ -14,6 +14,7 @@ import type {
   Favorite,
   MasterData,
   NewEntry,
+  Service,
   Session,
   Settings,
 } from "../types";
@@ -47,6 +48,7 @@ class AppStore {
     day_end: 16,
     colors: [],
     hidden: [],
+    hidden_services: [],
     favorites: [],
   });
   settingsPath = $state("");
@@ -240,11 +242,10 @@ class AppStore {
     if (entry && isEditable(entry)) this.clipboard = { entry, cut };
   }
 
-  /** Fügt in die ausgewählte Tagesspalte zur ursprünglichen Uhrzeit ein. */
-  async paste() {
+  /** Fügt zur ursprünglichen Uhrzeit ein, ohne Angabe in die ausgewählte Tagesspalte. */
+  async paste(day: Day = this.day) {
     if (!this.clipboard || this.#pasting) return;
     const { entry, cut } = this.clipboard;
-    const day = this.day;
     const form = { ...toForm(entry), day };
     if (cut && Object.keys(toChanges(entry, form)).length === 0) {
       this.clipboard = { entry, cut: false };
@@ -362,6 +363,24 @@ class AppStore {
   setVisible(activities: [customerId: number, projectId: number | null][], visible: boolean) {
     const refs = activities.map(([customerId, projectId]) => this.#ref(customerId, projectId));
     return this.changeSettings({ hidden: setVisible(this.settings.hidden, refs, visible) });
+  }
+
+  isServiceHidden(id: number) {
+    return this.settings.hidden_services.some((s) => s.id === id);
+  }
+
+  setServicesVisible(services: Service[], visible: boolean) {
+    const others = this.settings.hidden_services.filter(
+      (hidden) => !services.some((s) => s.id === hidden.id),
+    );
+    const added = visible ? [] : services.map(({ id, name }) => ({ id, name }));
+    return this.changeSettings({ hidden_services: [...others, ...added] });
+  }
+
+  /** Von Administratoren in Clockodo hinterlegt, das Projekt geht dem Kunden vor */
+  billableDefault(customerId: number, projectId: number | null): boolean | undefined {
+    const project = this.master.projects.find((p) => p.id === projectId);
+    return (project ?? this.#customers.get(customerId))?.billable_default;
   }
 
   changeSettings(changes: Partial<Settings>) {

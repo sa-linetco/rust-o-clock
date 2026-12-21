@@ -37,6 +37,10 @@
   let body: HTMLElement;
   let drag = $state.raw<Drag | null>(null);
   let suppressClick = false;
+  /** Stelle unter dem Mauszeiger, an der ein Klick einen Eintrag anlegt */
+  let hover = $state.raw<{ day: Day; start: number } | null>(null);
+  /** Der nächste Klick schließt nur eine offene Detailkarte. */
+  let closingDetails = false;
 
   /** Offene Detailkarte. Sie verschwindet mit ihrem Eintrag, etwa beim Wochenwechsel. */
   let details = $state.raw<{ id: number; anchor: HTMLElement; focus: boolean } | null>(null);
@@ -79,8 +83,14 @@
   );
   const first = $derived(range[0] * 60);
   const length = $derived((range[1] - range[0]) * 60);
-  const lines = $derived(Array.from({ length: length / STEP }, (_, i) => first + i * STEP));
+  const lines = $derived(Array.from({ length: length / STEP + 1 }, (_, i) => first + i * STEP));
   const columns = $derived(`3.25rem repeat(${days.length}, minmax(5.5rem, 1fr))`);
+
+  /** Heute im Rot der Uhrzeitlinie, die ausgewählte Spalte in Grau */
+  function tint(day: Day) {
+    if (day === today) return day === app.day ? "bg-red-500/5" : "bg-red-500/3";
+    return day === app.day ? "bg-foreground/4" : "";
+  }
 
   const top = (minutes: number) => `${((minutes - first) / length) * 100}%`;
 
@@ -117,8 +127,28 @@
     begin(event, edge ?? "move", { day, start: block.start, end: block.end }, block.entry);
   }
 
+  /** Beginn der Viertelstunde unter dem Zeiger */
+  function slotAt(clientY: number) {
+    const slot = Math.floor(minutesAt(clientY) / STEP) * STEP;
+    return Math.max(first, Math.min(slot, first + length - STEP));
+  }
+
+  function preview(event: PointerEvent, day: Day) {
+    if (event.pointerType === "touch") return;
+    const start = slotAt(event.clientY);
+    if (hover?.day !== day || hover.start !== start) hover = { day, start };
+  }
+
+  function createAt(event: MouseEvent, day: Day) {
+    app.select(day);
+    if (closingDetails) return;
+    const start = slotAt(event.clientY);
+    hover = null;
+    oncreate({ day, start, end: start + STEP });
+  }
+
   function beginCreate(event: PointerEvent, day: Day) {
-    const start = Math.floor(minutesAt(event.clientY) / STEP) * STEP;
+    const start = slotAt(event.clientY);
     begin(event, "create", { day, start, end: start + STEP });
   }
 
@@ -186,13 +216,14 @@
 </script>
 
 <svelte:window
+  onpointerdowncapture={() => (closingDetails = details !== null)}
   {onpointermove}
   {onpointerup}
   {onkeydowncapture}
   onpointercancel={() => !drag?.saving && (drag = null)}
 />
 
-<div class="flex min-h-0 flex-1 flex-col overflow-auto select-none" data-testid="calendar">
+<div class="flex min-h-0 flex-1 flex-col overflow-auto pb-3 select-none" data-testid="calendar">
   <div
     class="bg-background sticky top-0 z-20 grid min-w-max shrink-0 border-b"
     style:grid-template-columns={columns}
@@ -201,7 +232,8 @@
     {#each days as day (day)}
       {const entries = $derived(app.entriesByDay.get(day) ?? [])}
       <div
-        class="min-w-0 border-l px-2 py-1.5 {day === app.day ? 'bg-foreground/4' : ''}"
+        class="min-w-0 border-l px-2 py-1.5 {tint(day)}"
+        data-day={day}
         data-testid="day-{day}"
         data-today={day === today}
         {@attach reveal}
@@ -213,7 +245,11 @@
         >
           <span class="truncate text-sm {day === today ? 'font-semibold' : ''}">
             {weekday.format(toDate(day))}
-            {toDate(day).getDate()}
+            <span
+              class={day === today
+                ? "ml-0.5 inline-block rounded-full bg-red-600 px-1.5 text-white"
+                : ""}>{toDate(day).getDate()}</span
+            >
           </span>
           <span class="text-muted-foreground text-xs tabular-nums">
             {totalMinutes(entries) ? formatDuration(totalMinutes(entries)) : "–"}
@@ -256,27 +292,38 @@
             ? ''
             : '-translate-y-1/2'}"
           style:top={top(minutes)}
-          data-testid="hour">{formatTime(minutes)}</span
+          data-testid="hour">{minutes === 1440 ? "24:00" : formatTime(minutes)}</span
         >
       {/each}
     </div>
 
     {#each days as day (day)}
       <div
-        class="relative min-w-0 border-l {day === app.day ? 'bg-foreground/4' : ''}"
-        data-day={day} data-testid="column-{day}">
+        class="relative min-w-0 border-l {tint(day)}"
+        data-day={day}
+        data-testid="column-{day}"
+      >
         <!-- Per Tastatur legt "N" neue Einträge an. -->
         <button
-          class="absolute inset-0 size-full cursor-cell"
+          class="absolute inset-0 size-full cursor-pointer"
           tabindex="-1"
           aria-label="{app.t.newEntry}: {weekday.format(toDate(day))} {toDate(day).getDate()}"
           onpointerdown={(event) => beginCreate(event, day)}
-          onclick={() => app.select(day)}
-          ondblclick={(event) => {
-            const start = Math.floor(minutesAt(event.clientY) / STEP) * STEP;
-            oncreate({ day, start, end: start + STEP });
-          }}
+          onpointermove={(event) => preview(event, day)}
+          onpointerleave={() => (hover = null)}
+          onclick={(event) => createAt(event, day)}
         ></button>
+        {#if hover?.day === day && !drag?.span && !details}
+          <div
+            class="bg-muted text-muted-foreground pointer-events-none absolute inset-x-px flex items-center justify-center overflow-hidden rounded-[5px] border text-[11px] leading-none font-medium tabular-nums"
+            style:top={top(hover.start)}
+            style:height={height({ start: hover.start, end: hover.start + STEP })}
+            data-testid="slot-preview"
+          >
+            {app.t.start}
+            {formatTime(hover.start)}
+          </div>
+        {/if}
         {#each blocks.get(day)! as block (block.entry.id)}
           <div
             class="absolute px-px pb-px {(drag?.span && drag.entry?.id === block.entry.id) ||

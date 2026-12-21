@@ -16,16 +16,13 @@ export function describeEntry(entry: Entry, t: Messages) {
     .filter((iso) => iso !== null)
     .map(time)
     .join("–");
-  const status =
-    entry.billable === 0 ? t.notBillable : entry.billable === 2 ? t.billed : null;
   const tooltip = [
     activity,
     entry.services_name,
     entry.text,
     `${times} (${durationLabel(entry, t)})`,
-    status,
   ]
     .filter(Boolean)
     .join("\n");
-  return { activity, times, status, tooltip };
+  return { activity, times, tooltip };
 }

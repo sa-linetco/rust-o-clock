@@ -18,7 +18,9 @@ const project = (id: number, customers_id: number, name: string) => ({
   completed: false,
   billable_default: true,
 });
-const projects = [project(11, 1, "Webseite"), project(12, 1, "Support"), project(21, 2, "Umzug")];
+const projects = [project(11, 1, "Webseite"), project(12, 1, "Support"), project(21, 2, "Umzug"),
+  project(22, 2, "Geschäftsausstattung und Imagekampagne für den neuen Standort"),
+];
 const services = [
   { id: 101, name: "Entwicklung", active: true },
   { id: 102, name: "Beratung", active: true },
@@ -93,7 +95,11 @@ export class MockClockodo {
     }
     if (url.pathname === "/v2/entries" && method === "POST") {
       if (body.text === "abgelehnt") return [400, { error: { message: "Zeitraum gesperrt" } }];
-      return [200, { entry: this.add(body) }];
+      // Wie Clockodo: Ohne Angabe gilt die Vorgabe von Projekt oder Kunde.
+      const source =
+        projects.find((p) => p.id === body.projects_id) ??
+        customers.find((c) => c.id === body.customers_id);
+      return [200, { entry: this.add({ billable: source?.billable_default ? 1 : 0, ...body }) }];
     }
     const id = Number(/^\/v2\/entries\/(\d+)$/.exec(url.pathname)?.[1]);
     const entry = this.entries.find((e) => e.id === id);

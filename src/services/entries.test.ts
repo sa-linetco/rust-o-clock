@@ -70,3 +70,11 @@ test("behält beim Kopieren das Teilprojekt nur im selben Projekt", () => {
   expect(toNewEntry({ ...toForm(source), projectId: 21 }, source).subprojects_id).toBeUndefined();
   expect(toNewEntry(toForm(source)).subprojects_id).toBeUndefined();
 });
+
+test("übernimmt die Abrechenbarkeit nur beim Projektwechsel", () => {
+  const moved = (source: Entry) =>
+    toChanges(source, { ...toForm(source), projectId: 21 }, false).billable;
+  expect(moved(entry({ billable: 1 }))).toBe(0);
+  expect(moved(entry({ billable: 2 }))).toBeUndefined();
+  expect(toChanges(entry(), { ...toForm(entry()), text: "neu" }, false)).toEqual({ text: "neu" });
+});

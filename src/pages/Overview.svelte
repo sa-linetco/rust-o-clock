@@ -11,7 +11,7 @@
   import WeekCalendar from "../components/WeekCalendar.svelte";
   import type { Span } from "../services/calendar";
   import { totalMinutes } from "../services/entries";
-  import { formatDuration, toDate, toDay } from "../services/time";
+  import { type Day, formatDuration, toDate, toDay } from "../services/time";
   import { app } from "../stores/app.svelte";
   import type { Entry } from "../types";
 
@@ -29,6 +29,17 @@
     }).formatRange(toDate(app.week[0]), toDate(app.week[6])),
   );
 
+  let pointer: { x: number; y: number } | null = null;
+  const trackPointer = (event: PointerEvent) =>
+    (pointer = { x: event.clientX, y: event.clientY });
+
+  /** Tagesspalte unter der Maus. Erst beim Einfügen ermittelt, stimmt so auch nach dem Blättern. */
+  function dayUnderPointer(): Day | undefined {
+    if (!pointer) return undefined;
+    const element = document.elementFromPoint(pointer.x, pointer.y);
+    return element?.closest<HTMLElement>("[data-day]")?.dataset.day;
+  }
+
   function onkeydown(event: KeyboardEvent) {
     const target = event.target as HTMLElement;
     if (editing || deleting || settingsOpen || event.defaultPrevented) return;
@@ -38,7 +49,7 @@
       const clipboardActions: Record<string, () => void> = {
         c: () => app.copy(false),
         x: () => app.copy(true),
-        v: () => !event.repeat && app.paste(),
+        v: () => !event.repeat && app.paste(dayUnderPointer()),
       };
       const action = clipboardActions[event.key.toLowerCase()];
       if (action) {
@@ -54,7 +65,8 @@
       ArrowLeft: () => app.step(-1),
       ArrowRight: () => app.step(1),
       Escape: () => {
-        app.clipboard = null;
+        // Nimmt das Ausschneiden zurück. Kopiertes bleibt, Esc schließt oft nur die Detailkarte.
+        if (app.clipboard?.cut) app.clipboard = null;
         app.selectedId = null;
       },
     };
@@ -70,7 +82,12 @@
   }
 </script>
 
-<svelte:window {onkeydown} />
+<svelte:window
+  {onkeydown}
+  onpointermove={trackPointer}
+  onpointerdown={trackPointer}
+/>
+<svelte:document onmouseleave={() => (pointer = null)} />
 
 <header class="flex flex-wrap items-center gap-2 px-4 pt-4 pb-3">
   <div class="flex items-center">

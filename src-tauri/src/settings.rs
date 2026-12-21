@@ -29,6 +29,13 @@ pub struct HiddenActivity {
     pub project: Option<String>,
 }
 
+/// Leistung, die in der Auswahl beim Erfassen nicht erscheint.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct HiddenService {
+    pub id: i64,
+    pub name: String,
+}
+
 /// Knopf im Formular, der Kunde, Projekt und auf Wunsch die Leistung einträgt.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Favorite {
@@ -53,6 +60,7 @@ pub struct Settings {
     pub day_end: u8,
     pub colors: Vec<ColorRule>,
     pub hidden: Vec<HiddenActivity>,
+    pub hidden_services: Vec<HiddenService>,
     pub favorites: Vec<Favorite>,
 }
 
@@ -65,6 +73,7 @@ impl Default for Settings {
             day_end: 16,
             colors: Vec::new(),
             hidden: Vec::new(),
+            hidden_services: Vec::new(),
             favorites: Vec::new(),
         }
     }
@@ -154,6 +163,10 @@ mod tests {
                 customer: "Kunde".into(),
                 project_id: Some(2),
                 project: Some("Projekt".into()),
+            }],
+            hidden_services: vec![HiddenService {
+                id: 3,
+                name: "Leistung".into(),
             }],
             favorites: vec![Favorite {
                 label: "Int".into(),

@@ -59,6 +59,7 @@ pub struct Entry {
     pub services_name: Option<String>,
 }
 
+/// Ob der Eintrag abrechenbar ist, entscheidet Clockodo nach Kunde und Projekt.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct NewEntry {
     pub customers_id: i64,
@@ -66,7 +67,6 @@ pub struct NewEntry {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub subprojects_id: Option<i64>,
     pub services_id: i64,
-    pub billable: i64,
     pub text: String,
     pub time_since: String,
     pub time_until: String,

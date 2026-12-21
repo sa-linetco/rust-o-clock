@@ -32,13 +32,17 @@ Sprung zu heute, manuelles Aktualisieren. Einstellbar sind der Zeitraum (Standar
 des Zeitraums sind immer sichtbar. Einträge lassen sich im 15-Minuten-Raster aufziehen, verschieben
 und an den Kanten verlängern oder verkürzen. Ein Klick wählt einen Eintrag
 aus und zeigt daneben eine Detailkarte mit den Aktionen.
-Kopieren, Ausschneiden und Einfügen per Tastatur, Ziel ist die gewählte Tagesspalte.
+Kopieren, Ausschneiden und Einfügen per Tastatur, Ziel ist die
+Tagesspalte unter der Maus, sonst die gewählte.
 
 **Farben:** Clockodo kennt nur eine Farbe je Kunde. Die App bietet zusätzlich eigene Farben je
 Kombination aus Kunde und Projekt. Ohne eigene Farbe gilt die Kundenfarbe.
 
-**Auswahl:** Kunden und Projekte lassen sich einzeln aus der Auswahl beim Erfassen ausblenden.
+**Auswahl:** Kunden, Projekte und Leistungen lassen sich einzeln aus der Auswahl beim Erfassen ausblenden.
 Vorhandene Einträge bleiben sichtbar, neue Projekte erscheinen zunächst.
+
+**Abrechenbarkeit:** wird nicht angezeigt. Beim Anlegen und beim Projektwechsel gilt die Vorgabe,
+die in Clockodo für Projekt oder Kunde hinterlegt ist.
 
 **Favoriten:** Knöpfe im Formular in der Projektfarbe, die Kunde, Projekt und auf Wunsch die
 Leistung eintragen. Beschriftung und Reihenfolge sind einstellbar.

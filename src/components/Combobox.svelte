@@ -52,6 +52,7 @@
 <Popover.Root bind:open onOpenChange={() => (search = "")}>
   <Popover.Trigger
     {id}
+    title={selected?.label}
     class={cn(buttonVariants({ variant: "outline" }), "w-full justify-start font-normal")}
   >
     {@render swatch(selected?.color)}
@@ -60,7 +61,7 @@
     >
     <ChevronsUpDown class="ml-auto opacity-50" />
   </Popover.Trigger>
-  <Popover.Content class="w-(--bits-popover-anchor-width) min-w-64 p-0" align="start">
+  <Popover.Content class="w-max max-w-[min(36rem,calc(100vw-2rem))] min-w-(--bits-popover-anchor-width) p-0" align="start">
     <Command.Root shouldFilter={false}>
       <Command.Input bind:value={search} placeholder={app.t.search} />
       <Command.List class="max-h-60">
@@ -73,7 +74,7 @@
             data-checked={option.value === value}
             onSelect={() => choose(option)}
           >
-            {@render swatch(option.color)}<span class="truncate">{option.label}</span>
+            {@render swatch(option.color)}<span class="min-w-0 break-words">{option.label}</span>
           </Command.Item>
         {/each}
       </Command.List>
