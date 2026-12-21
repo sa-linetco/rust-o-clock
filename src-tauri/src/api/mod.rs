@@ -15,9 +15,6 @@ mod tests;
 
 pub const DEFAULT_URL: &str = "https://my.clockodo.com/api";
 
-/// Clockodo verlangt "Anwendung;technischer Kontakt".
-const EXTERNAL_APPLICATION: &str = "rust-o-clock;noreply@rust-o-clock.invalid";
-
 #[derive(Deserialize)]
 struct Data<T> {
     data: T,
@@ -134,7 +131,11 @@ impl Client {
             .request(method, format!("{}{path}", self.base_url))
             .header("X-ClockodoApiUser", &self.credentials.user)
             .header("X-ClockodoApiKey", &self.credentials.key)
-            .header("X-Clockodo-External-Application", EXTERNAL_APPLICATION)
+            // Clockodo verlangt "Anwendung;E-Mail eines technischen Kontakts".
+            .header(
+                "X-Clockodo-External-Application",
+                format!("rust-o-clock;{}", self.credentials.user),
+            )
     }
 
     async fn send<T: DeserializeOwned>(&self, request: RequestBuilder) -> Result<T> {

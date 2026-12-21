@@ -30,6 +30,10 @@ async fn sends_credentials() {
     Mock::given(path("/v4/users/me"))
         .and(header("X-ClockodoApiUser", "a@example.com"))
         .and(header("X-ClockodoApiKey", "geheim"))
+        .and(header(
+            "X-Clockodo-External-Application",
+            "rust-o-clock;a@example.com",
+        ))
         .respond_with(
             ResponseTemplate::new(200)
                 .set_body_json(json!({"data": {"id": 7, "name": "A", "weekstart_monday": false}})),
