@@ -7,8 +7,10 @@
 - `.env` enthält Zugangsdaten: nie committen, ausgeben oder loggen.
 - Vor einem Commit müssen `test` und `e2e` durchlaufen. Jeder Commit baut für sich.
 - Commit-Messages auf Englisch, mit Präfix wie `feat:`, `fix:`, `docs:` oder `ci:`.
-- Neue Version: `version` in `package.json` und `src-tauri/Cargo.toml` anheben, committen und das
-  passende Tag pushen, z. B. `v0.2.0`. GitHub testet, baut und veröffentlicht dann das AppImage.
+- `main` ist geschützt: Änderungen kommen über Pull Requests und brauchen eine grüne CI.
+- Neue Version: `version` in `package.json` und `src-tauri/Cargo.toml` per Pull Request anheben. Nach
+  dem Merge das passende Tag auf `main` pushen, z. B. `v0.2.0`. GitHub testet, baut und
+  veröffentlicht dann das AppImage.
 
 ## Aufbau
 
