@@ -1,7 +1,8 @@
 # Hinweise für die Entwicklung
 
 - Projektname ist `rust-o-clock`. Anforderungen stehen in `SPEC.md`.
-- `dev-notes/` enthält die Vorgaben und Skizzen des Auftraggebers. Lesen, aber nicht ändern.
+- `dev-notes/` enthält lokale Vorgaben und Skizzen des Auftraggebers. Lesen, aber weder ändern noch
+  committen.
 - Nichts auf dem Host installieren. Alle Befehle laufen über `docker compose` (siehe README).
 - `.env` enthält Zugangsdaten: nie committen, ausgeben oder loggen.
 - Vor einem Commit müssen `test` und `e2e` durchlaufen. Jeder Commit baut für sich.

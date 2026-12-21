@@ -2,7 +2,7 @@
 
 A native Clockodo client for Linux.
 
-Bereinigte Fassung von `dev-notes/project-definition.md` mit den seither getroffenen Entscheidungen.
+Maßgebliche Anforderungen mit den seither getroffenen Entscheidungen.
 
 ## Ziel
 

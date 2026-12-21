@@ -9,3 +9,4 @@ src-tauri/gen/
 *.log
 e2e/screenshots/
 *~
+dev-notes/
