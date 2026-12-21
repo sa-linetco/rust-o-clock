@@ -1,7 +1,7 @@
 import { de } from "../i18n/de";
 import { en } from "../i18n/en";
 import * as backend from "../services/backend";
-import { customerColor } from "../services/colors";
+import { customerColor, findRule, withoutRule, withRule } from "../services/colors";
 import { byStart, entryDay } from "../services/entries";
 import { addDays, type Day, toDay, toUtc, weekOf } from "../services/time";
 import type {
@@ -11,6 +11,7 @@ import type {
   MasterData,
   NewEntry,
   Session,
+  Settings,
 } from "../types";
 
 const RECENT_DAYS = 30;
@@ -23,6 +24,8 @@ class AppStore {
   status = $state<"starting" | "login" | "ready">("starting");
   session = $state<Session | null>(null);
   master = $state.raw<MasterData>({ customers: [], projects: [], services: [] });
+  settings = $state.raw<Settings>({ language: null, colors: [] });
+  settingsPath = $state("");
   error = $state<string | null>(null);
   loading = $state(false);
 
@@ -33,8 +36,10 @@ class AppStore {
   /** Einträge der letzten Wochen für Vorschläge */
   recent = $state.raw<Entry[]>([]);
 
-  language = navigator.language.toLowerCase().startsWith("de") ? "de" : "en";
-  t = this.language === "de" ? de : en;
+  language = $derived(
+    this.settings.language ?? (navigator.language.toLowerCase().startsWith("de") ? "de" : "en"),
+  );
+  t = $derived(this.language === "de" ? de : en);
   week = $derived(weekOf(this.day, this.session?.user.weekstart_monday ?? true));
   entriesByDay = $derived.by(() => {
     const result = new Map<Day, Entry[]>(this.week.map((day) => [day, []]));
@@ -56,6 +61,8 @@ class AppStore {
         return this.t.errorNetwork;
       case "keyring":
         return `${this.t.errorKeyring} (${e.message})`;
+      case "settings":
+        return `${this.t.errorSettings} ${e.message}`;
       default:
         return e.message;
     }
@@ -64,6 +71,13 @@ class AppStore {
   async start() {
     this.status = "starting";
     this.error = null;
+    try {
+      const { settings, path } = await backend.loadSettings();
+      this.settings = settings;
+      this.settingsPath = path;
+    } catch (e) {
+      this.error = this.describe(e);
+    }
     try {
       const session = await backend.restoreSession();
       if (session) return await this.#open(session);
@@ -80,6 +94,18 @@ class AppStore {
       ? `${this.t.errorKeyring} (${session.keyring_error})`
       : null;
     await this.#open(session);
+  }
+
+  async logout() {
+    try {
+      await backend.logout();
+    } catch (e) {
+      this.error = this.describe(e);
+    }
+    this.session = null;
+    this.entries = [];
+    this.recent = [];
+    this.status = "login";
   }
 
   async #open(session: Session) {
@@ -165,8 +191,40 @@ class AppStore {
     return id === null ? null : (this.master.projects.find((p) => p.id === id)?.name ?? "");
   }
 
-  color(customerId: number): string {
-    return customerColor(this.#customers.get(customerId));
+  color(customerId: number, projectId: number | null): string {
+    return (
+      findRule(this.settings.colors, customerId, projectId)?.color ??
+      customerColor(this.#customers.get(customerId))
+    );
+  }
+
+  /** `null` entfernt die eigene Farbe. */
+  setColor(customerId: number, projectId: number | null, color: string | null) {
+    const colors = color
+      ? withRule(this.settings.colors, {
+          customer_id: customerId,
+          customer: this.customerName(customerId),
+          project_id: projectId,
+          project: this.projectName(projectId),
+          color,
+        })
+      : withoutRule(this.settings.colors, customerId, projectId);
+    return this.#saveSettings({ ...this.settings, colors });
+  }
+
+  setLanguage(language: Settings["language"]) {
+    return this.#saveSettings({ ...this.settings, language });
+  }
+
+  async #saveSettings(settings: Settings) {
+    const previous = this.settings;
+    this.settings = settings;
+    try {
+      await backend.saveSettings(settings);
+    } catch (e) {
+      this.settings = previous;
+      this.error = this.describe(e);
+    }
   }
 }
 

@@ -8,6 +8,7 @@ use crate::{
     credentials::{self, Credentials},
     error::{Error, Result},
     models::{Customer, Entry, EntryChanges, NewEntry, Project, Service, User},
+    settings::{self, Settings},
 };
 
 #[derive(Clone)]
@@ -39,6 +40,12 @@ pub struct MasterData {
     customers: Vec<Customer>,
     projects: Vec<Project>,
     services: Vec<Service>,
+}
+
+#[derive(Serialize)]
+pub struct SettingsInfo {
+    settings: Settings,
+    path: String,
 }
 
 async fn blocking<T: Send + 'static>(f: impl FnOnce() -> Result<T> + Send + 'static) -> Result<T> {
@@ -142,4 +149,18 @@ pub async fn update_entry(
 #[tauri::command]
 pub async fn delete_entry(state: State<'_, AppState>, id: i64) -> Result<()> {
     state.session()?.client.delete_entry(id).await
+}
+
+#[tauri::command]
+pub fn load_settings() -> Result<SettingsInfo> {
+    let path = settings::path();
+    Ok(SettingsInfo {
+        settings: settings::load(&path)?,
+        path: path.display().to_string(),
+    })
+}
+
+#[tauri::command]
+pub fn save_settings(settings: Settings) -> Result<()> {
+    settings::save(&settings::path(), &settings)
 }

@@ -20,6 +20,7 @@ export const de = {
   previousWeek: "Vorherige Woche",
   nextWeek: "Nächste Woche",
   refresh: "Aktualisieren",
+  settings: "Einstellungen",
   newEntry: "Neuer Eintrag",
   weekTotal: "Woche gesamt",
   noEntries: "Noch keine Einträge an diesem Tag.",
@@ -50,10 +51,23 @@ export const de = {
   noMatches: "Nichts gefunden.",
   nextDayHint: "Endet am Folgetag.",
   fillAll: "Bitte Kunde, Leistung, Datum, Start und Ende ausfüllen.",
+  // Einstellungen
+  account: "Konto",
+  logout: "Abmelden",
+  language: "Sprache",
+  systemLanguage: "System",
+  colors: "Farben",
+  colorsHint: "Eigene Farbe je Kunde und Projekt. Ohne eigene Farbe gilt die Kundenfarbe aus Clockodo.",
+  noProject: "ohne Projekt",
+  changeColor: "Farbe ändern",
+  customColor: "Eigene Farbe (Hex)",
+  resetColor: "Kundenfarbe verwenden",
+  settingsFile: "Gespeichert in",
   // Fehler
   errorUnauthorized: "Clockodo hat die Zugangsdaten abgelehnt.",
   errorNetwork: "Clockodo ist nicht erreichbar. Prüfe die Internetverbindung.",
   errorKeyring: "Der System-Schlüsselbund ist nicht verfügbar. Die Anmeldung gilt nur bis zum Beenden.",
+  errorSettings: "Die Konfigurationsdatei kann nicht verwendet werden.",
 };
 
 export type Messages = typeof de;

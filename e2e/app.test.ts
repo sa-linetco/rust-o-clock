@@ -1,6 +1,8 @@
 import { type ChildProcess, execFileSync, spawn } from "node:child_process";
-import { mkdirSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync } from "node:fs";
 import { connect } from "node:net";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { afterAll, beforeAll, expect, test } from "vitest";
 import { type Browser, Key, remote } from "webdriverio";
 import { toDay, toUtc } from "../src/services/time";
@@ -11,6 +13,9 @@ const SCREENSHOTS = "e2e/screenshots";
 
 const mock = new MockClockodo();
 const today = toDay(new Date());
+// Die App legt ihre Konfiguration neben diese (nicht vorhandene) AppImage-Datei.
+const appDir = mkdtempSync(join(tmpdir(), "rust-o-clock-"));
+const configFile = join(appDir, "rust-o-clock.config.json");
 
 let driver: ChildProcess;
 let app: Browser;
@@ -88,6 +93,7 @@ beforeAll(async () => {
     env: {
       ...process.env,
       CLOCKODO_API_URL: url,
+      APPIMAGE: join(appDir, "rust-o-clock.AppImage"),
       LC_ALL: "de_DE.UTF-8",
     },
   });
@@ -191,7 +197,29 @@ test("löscht erst nach Rückfrage", async () => {
   expect(mock.entries).toHaveLength(2);
 });
 
-test("wechselt Tag und Woche", async () => {
+test("speichert Farben je Kunde und Projekt neben dem AppImage", async () => {
+  await rowWith("Startseite gebaut").$('button[aria-label^="Farbe ändern"]').click();
+  const hex = app.$('input[aria-label="Eigene Farbe (Hex)"]');
+  await hex.waitForDisplayed();
+  await hex.setValue("#123456");
+  await app.keys(Key.Enter);
+  await hex.waitForExist({ reverse: true });
+
+  await button("Einstellungen").click();
+  await app.$('button[aria-label="Farbe ändern: Alpha GmbH / Support"]').click();
+  await app.$('button[aria-label="#8bc34a"]').click();
+  await app.$('button[aria-label="#8bc34a"]').waitForExist({ reverse: true });
+  screenshot("einstellungen");
+  await app.keys(Key.Escape);
+  await dialogClosed();
+
+  expect(JSON.parse(readFileSync(configFile, "utf8")).colors).toEqual([
+    { customer_id: 1, customer: "Alpha GmbH", project_id: 11, project: "Webseite", color: "#123456" },
+    { customer_id: 1, customer: "Alpha GmbH", project_id: 12, project: "Support", color: "#8bc34a" },
+  ]);
+});
+
+test("wechselt Tag, Woche und Sprache", async () => {
   await app.keys("w");
   await app.$('h2*=3:15').waitForDisplayed();
   screenshot("woche");
@@ -200,6 +228,12 @@ test("wechselt Tag und Woche", async () => {
   await app.keys("t");
   await app.waitUntil(async () => (await rows().length) === 2);
   await app.keys("d");
+
+  await button("Einstellungen").click();
+  await button("English").click();
+  await button("Close").click();
+  await dialogClosed();
+  expect(await button("New entry").isDisplayed()).toBe(true);
 });
 
 test("passt sich schmalen Fenstern an", async () => {
@@ -211,8 +245,22 @@ test("passt sich schmalen Fenstern an", async () => {
   expect(overflow).toBeLessThanOrEqual(0);
 });
 
-test("behält die Anmeldung nach einem Neustart", async () => {
+test("behält Anmeldung und Einstellungen nach einem Neustart", async () => {
   await app.deleteSession();
   await startApp();
   await rowWith("Startseite gebaut").waitForDisplayed();
+  expect(await button("New entry").isDisplayed()).toBe(true);
+  const bar = rowWith("Startseite gebaut").$('button[aria-label^="Change color"] span');
+  expect((await bar.getCSSProperty("background-color")).parsed.hex).toBe("#123456");
+  expect(existsSync(configFile)).toBe(true);
+  expect(readFileSync(configFile, "utf8")).not.toContain(KEY);
+});
+
+test("Abmelden entfernt die gespeicherten Zugangsdaten", async () => {
+  await button("Settings").click();
+  await button("Sign out").click();
+  await app.$("#email").waitForDisplayed();
+  await app.deleteSession();
+  await startApp();
+  await app.$("#email").waitForDisplayed();
 });

@@ -6,6 +6,7 @@ mod commands;
 mod credentials;
 mod error;
 mod models;
+mod settings;
 
 pub fn run() {
     tracing_subscriber::fmt()
@@ -32,6 +33,8 @@ pub fn run() {
             commands::create_entry,
             commands::update_entry,
             commands::delete_entry,
+            commands::load_settings,
+            commands::save_settings,
         ])
         .run(tauri::generate_context!())
         .expect("rust-o-clock konnte nicht gestartet werden");

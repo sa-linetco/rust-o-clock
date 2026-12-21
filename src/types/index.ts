@@ -68,7 +68,20 @@ export interface NewEntry {
 
 export type EntryChanges = Partial<NewEntry> & { subprojects_id?: null };
 
+export interface ColorRule {
+  customer_id: number;
+  customer: string;
+  project_id: number | null;
+  project: string | null;
+  color: string;
+}
+
+export interface Settings {
+  language: "de" | "en" | null;
+  colors: ColorRule[];
+}
+
 export interface BackendError {
-  kind: "not_logged_in" | "unauthorized" | "network" | "api" | "keyring";
+  kind: "not_logged_in" | "unauthorized" | "network" | "api" | "keyring" | "settings";
   message: string;
 }

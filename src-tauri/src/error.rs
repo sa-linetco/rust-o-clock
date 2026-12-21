@@ -13,6 +13,8 @@ pub enum Error {
     Api(String),
     #[error("Schlüsselbund: {0}")]
     Keyring(String),
+    #[error("Konfigurationsdatei: {0}")]
+    Settings(String),
 }
 
 pub type Result<T> = std::result::Result<T, Error>;
@@ -25,6 +27,7 @@ impl Error {
             Self::Network(_) => "network",
             Self::Api(_) => "api",
             Self::Keyring(_) => "keyring",
+            Self::Settings(_) => "settings",
         }
     }
 }

@@ -9,6 +9,7 @@
   import { formatDuration, formatTime, minutesOfDay } from "../services/time";
   import { app } from "../stores/app.svelte";
   import type { Entry } from "../types";
+  import ColorPicker from "./ColorPicker.svelte";
 
   let {
     entry,
@@ -32,10 +33,16 @@
 </script>
 
 <li class="hover:bg-muted/50 flex items-stretch gap-3 px-2 py-2.5" data-testid="entry">
-  <span
-    class="w-1.5 shrink-0 rounded-full"
-    style:background-color={app.color(entry.customers_id)}
-  ></span>
+  <ColorPicker
+    customerId={entry.customers_id}
+    projectId={entry.projects_id}
+    label={activity}
+    class="focus-visible:ring-ring/50 -m-1 shrink-0 rounded-md p-1 outline-none focus-visible:ring-3"
+  >
+    {#snippet children(color)}
+      <span class="block h-full w-1.5 rounded-full" style:background-color={color}></span>
+    {/snippet}
+  </ColorPicker>
 
   <button
     class="focus-visible:ring-ring/50 flex min-w-0 flex-1 flex-wrap items-baseline gap-x-4 rounded-md text-left text-sm outline-none enabled:cursor-pointer focus-visible:ring-3 sm:flex-nowrap"

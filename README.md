@@ -15,6 +15,10 @@ chmod +x rust-o-clock_*.AppImage
 Beim ersten Start fragt die App nach E-Mail-Adresse und API-Schlüssel (in Clockodo unter
 „Persönliche Daten“). Die Zugangsdaten liegen im System-Schlüsselbund.
 
+Sprache und eigene Farben je Kunde und Projekt stehen in `rust-o-clock.config.json` im selben
+Ordner wie das AppImage. Ist der Ordner nicht beschreibbar, liegt die Datei unter
+`~/.config/rust-o-clock/`. Den genutzten Pfad zeigen die Einstellungen.
+
 | Taste | Wirkung |
 |---|---|
 | `N` | Neuer Eintrag |

@@ -20,7 +20,7 @@
     const byColor = new Map<string, number>();
     for (const e of entries) {
       const minutes = totalMinutes([e]);
-      const color = app.color(e.customers_id);
+      const color = app.color(e.customers_id, e.projects_id);
       if (minutes) byColor.set(color, (byColor.get(color) ?? 0) + minutes);
     }
     return [...byColor];

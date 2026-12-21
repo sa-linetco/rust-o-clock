@@ -3,10 +3,12 @@
   import ChevronRight from "@lucide/svelte/icons/chevron-right";
   import PlusIcon from "@lucide/svelte/icons/plus";
   import RefreshIcon from "@lucide/svelte/icons/refresh-cw";
+  import SettingsIcon from "@lucide/svelte/icons/settings";
   import * as AlertDialog from "$lib/components/ui/alert-dialog";
   import { Button } from "$lib/components/ui/button";
   import EntryDialog from "../components/EntryDialog.svelte";
   import EntryRow from "../components/EntryRow.svelte";
+  import SettingsDialog from "../components/SettingsDialog.svelte";
   import WeekStrip from "../components/WeekStrip.svelte";
   import { totalMinutes } from "../services/entries";
   import { formatDuration, toDate, toDay } from "../services/time";
@@ -17,6 +19,7 @@
 
   let editing = $state<Editing | null>(null);
   let deleting = $state<Entry | null>(null);
+  let settingsOpen = $state(false);
 
   const isWeek = $derived(app.view === "week");
   const days = $derived(
@@ -33,7 +36,7 @@
 
   function onkeydown(event: KeyboardEvent) {
     const target = event.target as HTMLElement;
-    if (editing || deleting || event.defaultPrevented) return;
+    if (editing || deleting || settingsOpen || event.defaultPrevented) return;
     if (event.ctrlKey || event.altKey || event.metaKey) return;
     if (target.closest("input, textarea, [role=menu], [role=dialog]")) return;
     const actions: Record<string, () => void> = {
@@ -98,6 +101,13 @@
       onclick={() => app.refresh()}
       ><RefreshIcon class={app.loading ? "motion-safe:animate-spin" : ""} /></Button
     >
+    <Button
+      variant="ghost"
+      size="icon"
+      aria-label={app.t.settings}
+      title={app.t.settings}
+      onclick={() => (settingsOpen = true)}><SettingsIcon /></Button
+    >
     <Button class="ml-1" title="N" onclick={() => (editing = { mode: "new" })}>
       <PlusIcon />{app.t.newEntry}
     </Button>
@@ -137,6 +147,9 @@
 
 {#if editing}
   <EntryDialog mode={editing.mode} entry={editing.entry} onclose={() => (editing = null)} />
+{/if}
+{#if settingsOpen}
+  <SettingsDialog onclose={() => (settingsOpen = false)} />
 {/if}
 
 <AlertDialog.Root open={deleting !== null} onOpenChange={(open) => !open && (deleting = null)}>

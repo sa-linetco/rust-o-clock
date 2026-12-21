@@ -89,7 +89,7 @@
       .map(([customer, project]) => ({
         value: activityKey(customer, project),
         label: activityLabel(customer, project),
-        color: app.color(customer),
+        color: app.color(customer, project),
       }))
       .sort((a, b) => a.label.localeCompare(b.label, app.language));
   });
@@ -213,7 +213,7 @@
               >
                 <span
                   class="size-2 shrink-0 rounded-full"
-                  style:background-color={app.color(s.customerId)}
+                  style:background-color={app.color(s.customerId, s.projectId)}
                 ></span>
                 <span class="truncate">{s.text || activityLabel(s.customerId, s.projectId)}</span>
               </Button>

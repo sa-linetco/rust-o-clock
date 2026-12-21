@@ -1,4 +1,4 @@
-import type { Customer } from "../types";
+import type { ColorRule, Customer } from "../types";
 
 /** Kundenfarben 1–9 aus Clockodo, angenähert. */
 const CLOCKODO_COLORS = [
@@ -13,8 +13,41 @@ const CLOCKODO_COLORS = [
   "#f28ab2",
 ];
 
+export const PRESETS = [...CLOCKODO_COLORS, "#8d5a3b", "#64748b", "#166534"];
+
 const FALLBACK = "#94a3b8";
 
 export function customerColor(customer: Customer | undefined): string {
   return (customer && CLOCKODO_COLORS[customer.color - 1]) ?? FALLBACK;
+}
+
+const matches = (rule: ColorRule, customerId: number, projectId: number | null) =>
+  rule.customer_id === customerId && rule.project_id === projectId;
+
+export function findRule(
+  rules: ColorRule[],
+  customerId: number,
+  projectId: number | null,
+): ColorRule | undefined {
+  return rules.find((rule) => matches(rule, customerId, projectId));
+}
+
+export function withRule(rules: ColorRule[], rule: ColorRule): ColorRule[] {
+  return [...withoutRule(rules, rule.customer_id, rule.project_id), rule];
+}
+
+export function withoutRule(
+  rules: ColorRule[],
+  customerId: number,
+  projectId: number | null,
+): ColorRule[] {
+  return rules.filter((rule) => !matches(rule, customerId, projectId));
+}
+
+/** Gibt "#rrggbb" zurück oder null, wenn die Eingabe keine Farbe ist. */
+export function normalizeHex(input: string): string | null {
+  const hex = input.trim().replace(/^#/, "").toLowerCase();
+  if (/^[0-9a-f]{6}$/.test(hex)) return `#${hex}`;
+  if (/^[0-9a-f]{3}$/.test(hex)) return `#${[...hex].map((c) => c + c).join("")}`;
+  return null;
 }

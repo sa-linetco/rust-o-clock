@@ -9,15 +9,20 @@ afterEach(() => {
 });
 
 test("fragt ohne gespeicherte Zugangsdaten nach der Anmeldung", async () => {
-  mockIPC(() => null);
+  mockIPC((command) =>
+    command === "load_settings"
+      ? { settings: { language: "de", colors: [] }, path: "/tmp/config.json" }
+      : null,
+  );
   render(App);
-  expect(await screen.findByRole("button", { name: "Connect" })).toBeTruthy();
+  expect(await screen.findByRole("button", { name: "Verbinden" })).toBeTruthy();
 });
 
 test("nennt den Grund, wenn die Anmeldung nicht wiederhergestellt werden kann", async () => {
   mockIPC((command) => {
     if (command === "restore_session") throw { kind: "network", message: "offline" };
+    return { settings: { language: "de", colors: [] }, path: "/tmp/config.json" };
   });
   render(App);
-  expect((await screen.findByRole("alert")).textContent).toContain("unreachable");
+  expect((await screen.findByRole("alert")).textContent).toContain("nicht erreichbar");
 });

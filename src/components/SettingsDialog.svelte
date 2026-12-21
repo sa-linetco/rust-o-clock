@@ -1,0 +1,109 @@
+<script lang="ts">
+  import { Button } from "$lib/components/ui/button";
+  import * as Dialog from "$lib/components/ui/dialog";
+  import { Input } from "$lib/components/ui/input";
+  import { app } from "../stores/app.svelte";
+  import type { Settings } from "../types";
+  import ColorPicker from "./ColorPicker.svelte";
+
+  let { onclose }: { onclose: () => void } = $props();
+
+  let search = $state("");
+
+  const languages = $derived<[Settings["language"], string][]>([
+    [null, app.t.systemLanguage],
+    ["de", "Deutsch"],
+    ["en", "English"],
+  ]);
+
+  const customers = $derived.by(() => {
+    const words = search.toLowerCase().split(/\s+/).filter(Boolean);
+    const byName = (a: { name: string }, b: { name: string }) =>
+      a.name.localeCompare(b.name, app.language);
+    return app.master.customers
+      .filter((c) => c.active)
+      .sort(byName)
+      .map((customer) => ({
+        customer,
+        rows: [
+          { id: null, name: app.t.noProject },
+          ...app.master.projects
+            .filter((p) => p.customers_id === customer.id && p.active && !p.completed)
+            .sort(byName),
+        ].filter((row) => {
+          const label = `${customer.name} ${row.name}`.toLowerCase();
+          return words.every((word) => label.includes(word));
+        }),
+      }))
+      .filter((group) => group.rows.length);
+  });
+</script>
+
+<Dialog.Root open onOpenChange={(open) => !open && onclose()}>
+  <Dialog.Content
+    class="max-h-[calc(100dvh-2rem)] grid-rows-[auto_auto_auto_minmax(0,1fr)_auto] overflow-x-hidden overflow-y-auto sm:max-w-lg"
+    showCloseButton={false}
+  >
+    <Dialog.Header>
+      <Dialog.Title>{app.t.settings}</Dialog.Title>
+    </Dialog.Header>
+
+    <section class="flex items-center justify-between gap-4">
+      <div class="min-w-0">
+        <h3 class="font-medium">{app.t.account}</h3>
+        <p class="text-muted-foreground truncate">{app.session?.email}</p>
+      </div>
+      <Button variant="outline" size="sm" onclick={() => app.logout()}>{app.t.logout}</Button>
+    </section>
+
+    <section class="flex flex-wrap items-center justify-between gap-2">
+      <h3 class="font-medium">{app.t.language}</h3>
+      <div class="flex gap-1">
+        {#each languages as [value, label] (label)}
+          <Button
+            size="sm"
+            variant={app.settings.language === value ? "secondary" : "ghost"}
+            aria-pressed={app.settings.language === value}
+            onclick={() => app.setLanguage(value)}>{label}</Button
+          >
+        {/each}
+      </div>
+    </section>
+
+    <section class="flex min-h-48 min-w-0 flex-col gap-2">
+      <h3 class="font-medium">{app.t.colors}</h3>
+      <p class="text-muted-foreground">{app.t.colorsHint}</p>
+      <Input bind:value={search} placeholder={app.t.search} aria-label={app.t.search} />
+      <div class="min-h-32 flex-1 overflow-y-auto">
+        {#each customers as { customer, rows } (customer.id)}
+          <h4 class="truncate pt-3 pb-1 font-medium">{customer.name}</h4>
+          {#each rows as row (row.id)}
+            <ColorPicker
+              customerId={customer.id}
+              projectId={row.id}
+              label="{customer.name} / {row.name}"
+              class="hover:bg-muted focus-visible:ring-ring/50 flex w-full items-center gap-2.5 rounded-md px-1.5 py-1 text-left outline-none focus-visible:ring-3 focus-visible:ring-inset"
+            >
+              {#snippet children(color)}
+                <span class="size-4 shrink-0 rounded" style:background-color={color}></span>
+                <span class="truncate {row.id === null ? 'text-muted-foreground' : ''}"
+                  >{row.name}</span
+                >
+              {/snippet}
+            </ColorPicker>
+          {/each}
+        {:else}
+          <p class="text-muted-foreground py-4 text-center">{app.t.noMatches}</p>
+        {/each}
+      </div>
+    </section>
+
+    <Dialog.Footer class="items-center sm:justify-between">
+      <p class="text-muted-foreground min-w-0 text-xs break-all">
+        {app.t.settingsFile}
+        {app.settingsPath}
+      </p>
+      <Button variant="outline" onclick={onclose}>{app.t.close}</Button>
+    </Dialog.Footer>
+  </Dialog.Content>
+</Dialog.Root>
