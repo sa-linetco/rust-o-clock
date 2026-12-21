@@ -8,3 +8,4 @@ src-tauri/target/
 src-tauri/gen/
 *.log
 e2e/screenshots/
+*~
