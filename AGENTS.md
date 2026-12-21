@@ -6,6 +6,8 @@
 - Nichts auf dem Host installieren. Alle Befehle laufen über `docker compose` (siehe README).
 - `.env` enthält Zugangsdaten: nie committen, ausgeben oder loggen.
 - Vor einem Commit müssen `test` und `e2e` durchlaufen. Jeder Commit baut für sich.
+- Neue Version: `version` in `package.json` und `src-tauri/Cargo.toml` anheben, committen und das
+  passende Tag pushen, z. B. `v0.2.0`. GitHub testet, baut und veröffentlicht dann das AppImage.
 
 ## Aufbau
 
