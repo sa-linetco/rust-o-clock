@@ -34,6 +34,7 @@ export const en: Messages = {
   service: "Service",
   description: "Description",
   date: "Date",
+  openCalendar: "Open calendar",
   start: "Start",
   end: "End",
   duration: "Duration",

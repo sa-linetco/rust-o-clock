@@ -35,6 +35,7 @@ export const de = {
   service: "Leistung",
   description: "Beschreibung",
   date: "Datum",
+  openCalendar: "Kalender öffnen",
   start: "Start",
   end: "Ende",
   duration: "Dauer",

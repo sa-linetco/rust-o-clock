@@ -26,6 +26,7 @@
   } from "../services/time";
   import { app } from "../stores/app.svelte";
   import type { Entry } from "../types";
+  import DateField from "./DateField.svelte";
   import FavoriteButton from "./FavoriteButton.svelte";
   import Combobox, { type Option } from "./Combobox.svelte";
 
@@ -154,7 +155,6 @@
   function normalize() {
     if (startMinutes !== null) start = formatTime(startMinutes);
     if (endMinutes !== null) end = formatTime(endMinutes);
-    if (day) date = formatDate(day);
     timesChanged();
   }
 
@@ -279,10 +279,10 @@
         <Textarea id="text" bind:value={text} rows={2} class="min-h-14" />
       </div>
 
-      <div class="grid grid-cols-2 gap-4 sm:grid-cols-4">
+      <div class="grid grid-cols-2 gap-3 sm:grid-cols-[1.5fr_1fr_1fr_1fr]">
         <div class="grid gap-1.5">
           <Label for="date">{app.t.date}</Label>
-          <Input id="date" bind:value={date} aria-invalid={!day} onblur={normalize} />
+          <DateField id="date" bind:value={date} />
         </div>
         <div class="grid gap-1.5">
           <Label for="start">{app.t.start}</Label>

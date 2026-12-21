@@ -17,6 +17,7 @@
   import { type Day, formatDate, parseDate } from "../services/time";
   import { app } from "../stores/app.svelte";
   import type { Absence } from "../types";
+  import DateField from "./DateField.svelte";
 
   let {
     absence,
@@ -152,23 +153,11 @@
       <div class="grid grid-cols-2 gap-4">
         <div class="grid gap-1.5">
           <Label for="absence-from">{app.t.from}</Label>
-          <Input
-            id="absence-from"
-            bind:value={from}
-            aria-invalid={!fromDay}
-            onchange={datesChanged}
-            onblur={() => fromDay && (from = formatDate(fromDay))}
-          />
+          <DateField id="absence-from" bind:value={from} onchange={datesChanged} />
         </div>
         <div class="grid gap-1.5">
           <Label for="absence-to">{app.t.to}</Label>
-          <Input
-            id="absence-to"
-            bind:value={to}
-            aria-invalid={!toDay}
-            onchange={datesChanged}
-            onblur={() => toDay && (to = formatDate(toDay))}
-          />
+          <DateField id="absence-to" bind:value={to} onchange={datesChanged} />
         </div>
       </div>
       {#if type === OVERTIME}

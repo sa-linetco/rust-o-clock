@@ -519,6 +519,44 @@ test("zieht im leeren Raster einen Zeitraum auf", async () => {
   await dialogClosed();
 });
 
+test("wählt ein Datum im Kalender aus", async () => {
+  const calendar = app.$('[data-testid="calendar-popover"]');
+  const dayButton = (day: string) =>
+    app.$(`[data-testid="calendar-popover"] [data-bits-day][data-value="${day}"]:not([data-outside-month])`);
+  const week = weekOf(today, true);
+  await app.$(`button[aria-label="Abwesenheit eintragen: ${week[1]}"]`).click();
+  await app.$("#absence-from").waitForDisplayed();
+  expect(await calendar.isExisting()).toBe(false);
+
+  await app.$("#absence-to").click();
+  await dayButton(week[1]).waitForDisplayed();
+  await app.pause(200);
+  screenshot("datum");
+  // Beim Tippen folgt der Kalender, Esc schließt nur ihn.
+  await fill("absence-to", "15.3.2027");
+  await dayButton("2027-03-15").waitForExist();
+  await app.keys(Key.Escape);
+  await calendar.waitForExist({ reverse: true });
+  expect(await app.$("#absence-to").isDisplayed()).toBe(true);
+
+  await app.$("#absence-to").click();
+  await dayButton("2027-03-18").waitForDisplayed();
+  await dayButton("2027-03-18").click();
+  await calendar.waitForExist({ reverse: true });
+  expect(await app.$("#absence-to").getValue()).toBe("18.03.2027");
+
+  // Mit der Tastatur: Pfeil runter öffnet, Pfeil rechts wählt den Folgetag.
+  await app.keys(Key.ArrowDown);
+  await calendar.waitForDisplayed();
+  await app.pause(200);
+  await app.keys(Key.ArrowRight);
+  await app.keys(Key.Enter);
+  await calendar.waitForExist({ reverse: true });
+  expect(await app.$("#absence-to").getValue()).toBe("19.03.2027");
+  await app.keys(Key.Escape);
+  await dialogClosed();
+});
+
 test("trägt Abwesenheiten ein, ändert und löscht sie", async () => {
   const week = weekOf(today, true);
   const bar = (text: string) => app.$(`//*[@data-testid="absence"][contains(., "${text}")]`);

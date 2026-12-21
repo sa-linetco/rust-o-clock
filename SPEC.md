@@ -59,6 +59,8 @@ Leistung eintragen. Beschriftung und Reihenfolge sind einstellbar.
 **Lokale Konfiguration:** Farben, Favoriten, Sichtbarkeit, Wochenansicht und Sprache in `rust-o-clock.config.json` neben dem AppImage,
 ersatzweise im Konfigurationsordner des Benutzers.
 
+**Datumsfelder:** Tippen oder Auswahl im Kalender, Pfeil runter öffnet ihn per Tastatur.
+
 **Oberfläche:** responsiv, hell, dunkel oder wie das System, per Tastatur bedienbar,
 Deutsch und Englisch, X11 und Wayland.
 
