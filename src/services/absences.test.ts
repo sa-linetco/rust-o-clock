@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import type { Absence, WorkSchedule } from "../types";
-import { absenceBars, targetHoursBetween } from "./absences";
+import { absenceBars, holidayBars, targetHoursBetween } from "./absences";
 import { weekOf } from "./time";
 
 const absence = (date_since: string, date_until: string, status = 1) =>
@@ -36,8 +36,8 @@ const schedule: WorkSchedule = {
     { ...week, monday: 4, date_since: "2027-01-01", date_until: null },
   ],
   holidays: [
-    { evaluated_date: "2026-12-25", half_day: false },
-    { evaluated_date: "2026-12-24", half_day: true },
+    { evaluated_date: "2026-12-25", name: "1. Weihnachtstag", half_day: false },
+    { evaluated_date: "2026-12-24", name: "Heiligabend", half_day: true },
   ],
 };
 
@@ -55,4 +55,13 @@ test("kennt bei monatlichem Soll keine Stunden je Tag", () => {
   const withoutDays = JSON.parse(JSON.stringify(monthly));
   for (const day of Object.keys(week)) withoutDays.target_hours[0][day] = null;
   expect(targetHoursBetween("2026-12-21", "2026-12-21", withoutDays)).toBeNull();
+});
+
+test("zeigt Feiertage unter einer Abwesenheit am selben Tag", () => {
+  const bars = absenceBars(workdays, [absence("2026-12-24", "2026-12-24")]);
+  const holidays = holidayBars(workdays, schedule.holidays, bars);
+  expect(holidays.map((h) => [h.holiday.name, h.column, h.lane])).toEqual([
+    ["Heiligabend", 3, 1],
+    ["1. Weihnachtstag", 4, 0],
+  ]);
 });

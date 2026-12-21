@@ -613,6 +613,39 @@ test("zeigt Mitarbeitern nur, was sie mit Abwesenheiten tun dürfen", async () =
   await bar(1).waitForExist({ reverse: true });
 });
 
+test("zeigt Feiertage und rechnet sie beim Überstundenabbau heraus", async () => {
+  const [, , , thursday, friday] = weekOf(today, true);
+  mock.holidays = [
+    { evaluated_date: thursday, name: "Heiligabend", half_day: true },
+    { evaluated_date: friday, name: "1. Weihnachtstag", half_day: false },
+  ];
+  mock.addAbsence({ type: 1, date_since: thursday, date_until: thursday });
+  await app.keys("r");
+  const labels = () =>
+    app.execute(() =>
+      [...document.querySelectorAll('[data-testid="holiday"]')].map((e) => e.textContent),
+    );
+  await app.waitUntil(async () => (await labels()).length === 2);
+  expect(await labels()).toEqual(["½ Heiligabend", "1. Weihnachtstag"]);
+  await app.$('[data-testid="absence"]').waitForDisplayed();
+  screenshot("feiertage");
+
+  // Der Feiertag verdeckt den Tag nicht.
+  await app.$(`button[aria-label="Abwesenheit eintragen: ${friday}"]`).click();
+  await app.$("#absence-from").waitForDisplayed();
+  await button("Überstundenabbau").click();
+  await fill("absence-from", formatDate(thursday));
+  await app.$("#absence-note").click();
+  await app.waitUntil(async () => (await app.$("#absence-hours").getValue()) === "4");
+  await app.keys(Key.Escape);
+  await dialogClosed();
+
+  mock.holidays = [];
+  mock.absences = [];
+  await app.keys("r");
+  await app.waitUntil(async () => (await labels()).length === 0);
+});
+
 test("stellt Zeitraum, Wochenende und Sprache um", async () => {
   await button("Einstellungen").click();
   await app.$("#day-start").selectByAttribute("value", "7");

@@ -145,7 +145,13 @@ export type TargetHours = Record<Weekday, number | null> & {
   date_until: string | null;
 };
 
+export interface Holiday {
+  evaluated_date: string;
+  name: string;
+  half_day: boolean;
+}
+
 export interface WorkSchedule {
   target_hours: TargetHours[];
-  holidays: { evaluated_date: string; half_day: boolean }[];
+  holidays: Holiday[];
 }

@@ -12,11 +12,10 @@
     SICK,
     targetHoursBetween,
   } from "../services/absences";
-  import { loadWorkSchedule } from "../services/backend";
   import { visibleOn } from "../services/colors";
   import { type Day, formatDate, parseDate } from "../services/time";
   import { app } from "../stores/app.svelte";
-  import type { Absence, WorkSchedule } from "../types";
+  import type { Absence } from "../types";
 
   let {
     absence,
@@ -55,7 +54,6 @@
   const fromDay = $derived(parseDate(from, year));
   const toDay = $derived(parseDate(to, year));
 
-  let schedules = $state.raw<Record<number, WorkSchedule>>({});
   const years = $derived.by(() => {
     if (type !== OVERTIME || !fromDay || !toDay) return [];
     const [start, end] = [Number(fromDay.slice(0, 4)), Number(toDay.slice(0, 4))];
@@ -63,17 +61,11 @@
     return end - start > 1 ? [] : [...new Set([start, end])].filter((y) => y <= end);
   });
   $effect(() => {
-    for (const y of years) {
-      if (untrack(() => schedules[y])) continue;
-      loadWorkSchedule(y).then(
-        (schedule) => (schedules = { ...schedules, [y]: schedule }),
-        (e) => (error = app.describe(e)),
-      );
-    }
+    for (const y of years) void untrack(() => app.loadSchedule(y));
   });
 
   const calculated = $derived.by(() => {
-    const loaded = years.map((y) => schedules[y]);
+    const loaded = years.map((y) => app.schedules[y]);
     if (!fromDay || !toDay || !loaded.length || loaded.includes(undefined as never)) return null;
     return targetHoursBetween(fromDay, toDay, {
       target_hours: loaded[0].target_hours,

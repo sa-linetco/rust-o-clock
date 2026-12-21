@@ -19,6 +19,7 @@ import type {
   Service,
   Session,
   Settings,
+  WorkSchedule,
 } from "../types";
 
 const RECENT_DAYS = 30;
@@ -71,6 +72,8 @@ class AppStore {
   entries = $state.raw<Entry[]>([]);
   /** Eigene Abwesenheiten aller Jahre */
   absences = $state.raw<Absence[]>([]);
+  /** Sollstunden und Feiertage je Jahr, geladen nach Bedarf */
+  schedules = $state.raw<Record<number, WorkSchedule>>({});
   /** Einträge der letzten Wochen für Vorschläge */
   recent = $state.raw<Entry[]>([]);
 
@@ -86,6 +89,7 @@ class AppStore {
     return result;
   });
 
+  holidays = $derived(Object.values(this.schedules).flatMap((s) => s.holidays));
   /** Ohne Einträge, die am Rand in die Nachbarwoche gehören */
   weekEntries = $derived([...this.entriesByDay.values()].flat());
 
@@ -164,6 +168,7 @@ class AppStore {
     this.entries = [];
     this.recent = [];
     this.absences = [];
+    this.schedules = {};
     this.clipboard = null;
     this.selectedId = null;
     this.status = "login";
@@ -177,6 +182,7 @@ class AppStore {
 
   /** Lädt Stammdaten, sichtbare Woche und Vorschläge neu. */
   async refresh() {
+    this.schedules = {};
     try {
       const today = toDay(new Date());
       const [master, recent] = await Promise.all([
@@ -184,6 +190,7 @@ class AppStore {
         backend.listEntries(toUtc(addDays(today, -RECENT_DAYS)), toUtc(addDays(today, 1))),
         this.loadWeek(),
         this.#loadAbsences(),
+        this.#loadHolidays(),
       ]);
       this.master = master;
       this.recent = recent;
@@ -191,6 +198,22 @@ class AppStore {
     } catch (e) {
       this.error = this.describe(e);
     }
+  }
+
+  async loadSchedule(year: number) {
+    if (this.schedules[year]) return;
+    try {
+      const schedule = await backend.loadWorkSchedule(year);
+      this.schedules = { ...this.schedules, [year]: schedule };
+    } catch (e) {
+      this.error = this.describe(e);
+    }
+  }
+
+  /** Um den Jahreswechsel gehören zwei Jahre zur Woche. */
+  async #loadHolidays() {
+    const years = new Set([this.week[0], this.week[6]].map((day) => Number(day.slice(0, 4))));
+    await Promise.all([...years].map((year) => this.loadSchedule(year)));
   }
 
   async #loadAbsences() {
@@ -243,7 +266,7 @@ class AppStore {
     if (this.selectedDay && !this.week.includes(this.selectedDay)) this.selectedDay = null;
     if (sameWeek) return;
     this.entries = [];
-    await this.loadWeek();
+    await Promise.all([this.loadWeek(), this.#loadHolidays()]);
   }
 
   step(direction: 1 | -1) {

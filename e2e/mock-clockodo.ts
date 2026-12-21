@@ -29,6 +29,7 @@ const services = [
 /** Clockodo-Nachbau im Speicher mit den Endpunkten, die die App benutzt. */
 export class MockClockodo {
   entries: Entry[] = [];
+  holidays: { evaluated_date: string; name: string; half_day: boolean }[] = [];
   /** `own` heißt: Der Benutzer darf sie auch nach der Genehmigung verwalten. */
   absences: (Record<string, unknown> & { id: number; status: number; own: boolean })[] = [];
   #nextId = 1000;
@@ -151,7 +152,7 @@ export class MockClockodo {
     if (url.pathname === "/v2/usersNonbusinessDays")
       return Number(url.searchParams.get("items_per_page") ?? 50) > 100
         ? [422, { errors: [{ type: "NotBetween", message: "The value is outside the range" }] }]
-        : [200, { paging, data: [{ users_id: 7, days: [] }] }];
+        : [200, { paging, data: [{ users_id: 7, days: this.holidays }] }];
     if (url.pathname.startsWith("/v4/absences")) return this.#handleAbsence(method, url, body);
     const id = Number(/^\/v2\/entries\/(\d+)$/.exec(url.pathname)?.[1]);
     const entry = this.entries.find((e) => e.id === id);

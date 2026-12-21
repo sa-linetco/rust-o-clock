@@ -1,4 +1,4 @@
-import type { Absence, WorkSchedule } from "../types";
+import type { Absence, Holiday, WorkSchedule } from "../types";
 import { addDays, type Day, toDate } from "./time";
 
 export const HOLIDAY = 1;
@@ -46,6 +46,17 @@ export function absenceBars(days: Day[], absences: Absence[]): AbsenceBar[] {
     bars.push({ absence, first, last, lane });
   }
   return bars;
+}
+
+/** Feiertage der sichtbaren Tage, je Tag unter den Abwesenheiten einsortiert */
+export function holidayBars(days: Day[], holidays: Holiday[], bars: AbsenceBar[]) {
+  return days.flatMap((day, column) => {
+    const covering = bars.filter((bar) => bar.first <= column && bar.last >= column);
+    const firstLane = Math.max(-1, ...covering.map((bar) => bar.lane)) + 1;
+    return holidays
+      .filter((holiday) => holiday.evaluated_date === day)
+      .map((holiday, i) => ({ holiday, column, lane: firstLane + i }));
+  });
 }
 
 const WEEKDAYS = [

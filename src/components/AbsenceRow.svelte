@@ -1,5 +1,12 @@
 <script lang="ts">
-  import { type AbsenceBar, absenceBars, absenceColor, DECLINED, PENDING } from "../services/absences";
+  import {
+    type AbsenceBar,
+    absenceBars,
+    absenceColor,
+    DECLINED,
+    holidayBars,
+    PENDING,
+  } from "../services/absences";
   import { visibleOn } from "../services/colors";
   import type { Day } from "../services/time";
   import { app } from "../stores/app.svelte";
@@ -29,7 +36,13 @@
   let details = $state.raw<{ id: number; anchor: HTMLElement; focus: boolean } | null>(null);
 
   const bars = $derived(absenceBars(days, app.absences));
-  const lanes = $derived(Math.max(1, ...bars.map((bar) => bar.lane + 1)));
+  const holidays = $derived(holidayBars(days, app.holidays, bars));
+  const lanes = $derived(Math.max(1, ...[...bars, ...holidays].map((bar) => bar.lane + 1)));
+
+  const holidayLabel = ({ holiday }: (typeof holidays)[number]) =>
+    `${holiday.half_day ? "½ " : ""}${holiday.name}`;
+  const holidaysOn = (column: number) =>
+    holidays.filter((h) => h.column === column).map(holidayLabel).join(", ");
   const current = $derived(app.absences.find((a) => a.id === details?.id));
   const [first, last] = $derived(
     range ? [Math.min(range.from, range.to), Math.max(range.from, range.to)] : [-1, -1],
@@ -86,13 +99,23 @@
       style:grid-column={column + 2}
       style:grid-row="1 / -1"
       aria-label="{app.t.newAbsence}: {day}"
+      title={holidaysOn(column) || undefined}
       data-day={day}
       onpointerdown={(event) => begin(event, column)}
       onpointerenter={() => range && (range = { ...range, to: column })}
       onclick={(event) => onclick(event, day)}
     >
-      <span class="opacity-0 [button:hover>&]:opacity-100">+ {app.t.absence}</span>
+      <span class="opacity-0 [button:hover>&]:opacity-100">{holidaysOn(column) ? "" : `+ ${app.t.absence}`}</span>
     </button>
+  {/each}
+  <!-- Klicks gehen an den Tag darunter, dort steht auch der volle Name als Hinweis. -->
+  {#each holidays as bar (`${bar.column}-${bar.lane}`)}
+    <span
+      class="bg-foreground/12 pointer-events-none z-[1] mx-0.5 my-0.5 min-w-0 truncate rounded-[5px] px-2 text-xs leading-5.5 font-medium"
+      style:grid-column={bar.column + 2}
+      style:grid-row={bar.lane + 1}
+      data-testid="holiday">{holidayLabel(bar)}</span
+    >
   {/each}
   {#each bars as bar (bar.absence.id)}
     <button

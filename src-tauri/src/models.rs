@@ -157,5 +157,6 @@ pub struct TargetHours {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Holiday {
     pub evaluated_date: String,
+    pub name: String,
     pub half_day: bool,
 }

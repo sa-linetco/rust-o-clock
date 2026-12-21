@@ -39,6 +39,7 @@ Tagesspalte unter der Maus, sonst die gewählte. `Esc` hebt die Auswahl auf.
 Alle übrigen Arten werden nur angezeigt. Stunden für den Überstundenabbau ergeben sich aus den
 Sollstunden der gewählten Tage. Ob etwas beantragt oder sofort genehmigt ist, entscheidet Clockodo.
 Genehmigtes ändern kann nur, wer Abwesenheiten verwalten darf, offene Anträge sind zurückziehbar.
+Feiertage aus Clockodo stehen in derselben Zeile, halbe mit „½“.
 
 **Farben:** Clockodo kennt nur eine Farbe je Kunde. Die App bietet zusätzlich eigene Farben je
 Kombination aus Kunde und Projekt. Ohne eigene Farbe gilt die Kundenfarbe.
