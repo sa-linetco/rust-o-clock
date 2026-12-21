@@ -7,7 +7,11 @@
 
 ## Aufbau
 
+- `src-tauri/src/api/`: Clockodo-HTTP-Client. Nur hier wird mit Clockodo gesprochen.
+- `src-tauri/src/commands.rs`: Schnittstelle zum Frontend,
+  `credentials.rs`: Schlüsselbund.
 - `src/lib/components/ui/`: von shadcn-svelte erzeugt, möglichst nicht von Hand ändern.
+- `docs/clockodo-openapi.yaml`: offizielle Spezifikation von https://docs.clockodo.com/openapi.yaml
 
 ## Regeln
 

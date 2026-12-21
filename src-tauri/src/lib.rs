@@ -1,6 +1,12 @@
 use tauri::Manager;
 use tracing_subscriber::EnvFilter;
 
+mod api;
+mod commands;
+mod credentials;
+mod error;
+mod models;
+
 pub fn run() {
     tracing_subscriber::fmt()
         .with_env_filter(
@@ -16,6 +22,17 @@ pub fn run() {
                 let _ = window.set_focus();
             }
         }))
+        .manage(commands::AppState::default())
+        .invoke_handler(tauri::generate_handler![
+            commands::restore_session,
+            commands::login,
+            commands::logout,
+            commands::load_master_data,
+            commands::list_entries,
+            commands::create_entry,
+            commands::update_entry,
+            commands::delete_entry,
+        ])
         .run(tauri::generate_context!())
         .expect("rust-o-clock konnte nicht gestartet werden");
 }

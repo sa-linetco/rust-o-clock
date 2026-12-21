@@ -11,6 +11,17 @@ name = "rust_o_clock_lib"
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
+keyring = "4"
+reqwest = { version = "0.13", default-features = false, features = ["json", "query", "rustls"] }
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
 tauri = { version = "2", features = [] }
 tauri-plugin-single-instance = "2"
+thiserror = "2.0.21"
+tokio = { version = "1", features = ["rt", "macros"] }
+tracing = "0.1.45"
 tracing-subscriber = { version = "0.3.24", features = ["env-filter"] }
+
+[dev-dependencies]
+tokio = { version = "1", features = ["rt", "macros"] }
+wiremock = "0.6.5"

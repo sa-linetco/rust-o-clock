@@ -10,7 +10,7 @@ x-base: &base
   init: true
   volumes:
     - .:/app
-    # Clockodo-Zugangsdaten sind in den Containern nicht lesbar.
+    # Clockodo-Zugangsdaten sind in den Containern nicht lesbar (Ausnahme: "live").
     - /dev/null:/app/.env:ro
     - node_modules:/app/node_modules
     - cargo:/cache/cargo
@@ -62,6 +62,13 @@ services:
       <<: *webkit
       # Eigener Schlüsselbund je Lauf, getrennt von dem der Entwicklungsumgebung
       XDG_DATA_HOME: /tmp/data
+
+  # Legt im Konto aus .env einen Eintrag an, ändert ihn und löscht ihn wieder
+  live:
+    <<: *base
+    profiles: [tools]
+    env_file: .env
+    command: sh -c "mkdir -p dist && cd src-tauri && cargo test live_ -- --ignored"
 
   # AppImage nach ./dist-appimage
   build:
