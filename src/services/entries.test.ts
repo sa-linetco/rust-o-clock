@@ -7,6 +7,7 @@ const entry = (changes: Partial<Entry> = {}): Entry => ({
   type: 1,
   customers_id: 10,
   projects_id: 20,
+  subprojects_id: 25,
   services_id: 30,
   billable: 1,
   text: "Text",
@@ -61,4 +62,11 @@ test("schlägt jede Tätigkeit nur einmal vor, neueste zuerst", () => {
 
 test("zählt Pauschalen und laufende Uhren nicht zur Arbeitszeit", () => {
   expect(totalMinutes([entry(), entry({ duration: null }), entry({ type: 2 })])).toBe(90);
+});
+
+test("behält beim Kopieren das Teilprojekt nur im selben Projekt", () => {
+  const source = entry();
+  expect(toNewEntry(toForm(source), source).subprojects_id).toBe(25);
+  expect(toNewEntry({ ...toForm(source), projectId: 21 }, source).subprojects_id).toBeUndefined();
+  expect(toNewEntry(toForm(source)).subprojects_id).toBeUndefined();
 });

@@ -3,7 +3,7 @@ import { en } from "../i18n/en";
 import * as backend from "../services/backend";
 import { customerColor, findRule, withoutRule, withRule } from "../services/colors";
 import type { Span } from "../services/calendar";
-import { byStart, entryDay, toChanges, toForm } from "../services/entries";
+import { byStart, entryDay, isEditable, toChanges, toForm, toNewEntry } from "../services/entries";
 import { addDays, type Day, toDay, toUtc, weekOf } from "../services/time";
 import type {
   BackendError,
@@ -38,8 +38,11 @@ class AppStore {
   error = $state<string | null>(null);
   loading = $state(false);
 
-  /** Ein Tag der angezeigten Woche */
+  /** Ausgewählte Tagesspalte, sie bestimmt auch die angezeigte Woche */
   day = $state<Day>(toDay(new Date()));
+  selectedId = $state<number | null>(null);
+  /** Kopierter oder ausgeschnittener Eintrag. Ausschneiden verschiebt erst beim Einfügen. */
+  clipboard = $state.raw<{ entry: Entry; cut: boolean } | null>(null);
   /** Einträge der angezeigten Woche */
   entries = $state.raw<Entry[]>([]);
   /** Einträge der letzten Wochen für Vorschläge */
@@ -61,6 +64,7 @@ class AppStore {
 
   #customers = $derived(new Map(this.master.customers.map((c) => [c.id, c])));
   #request = 0;
+  #pasting = false;
   #loadedAt = 0;
 
   describe(e: unknown): string {
@@ -118,6 +122,8 @@ class AppStore {
     this.session = null;
     this.entries = [];
     this.recent = [];
+    this.clipboard = null;
+    this.selectedId = null;
     this.status = "login";
   }
 
@@ -194,6 +200,43 @@ class AppStore {
     } catch (e) {
       this.error = this.describe(e);
     }
+  }
+
+  select(day: Day, id: number | null = null) {
+    this.day = day;
+    this.selectedId = id;
+  }
+
+  /** Merkt sich den ausgewählten Eintrag. Laufende Uhren und Pauschalen sind ausgenommen. */
+  copy(cut: boolean) {
+    const entry = this.entries.find((e) => e.id === this.selectedId);
+    if (entry && isEditable(entry)) this.clipboard = { entry, cut };
+  }
+
+  /** Fügt in die ausgewählte Tagesspalte zur ursprünglichen Uhrzeit ein. */
+  async paste() {
+    if (!this.clipboard || this.#pasting) return;
+    const { entry, cut } = this.clipboard;
+    const day = this.day;
+    const form = { ...toForm(entry), day };
+    if (cut && Object.keys(toChanges(entry, form)).length === 0) {
+      this.clipboard = { entry, cut: false };
+      return;
+    }
+    this.#pasting = true;
+    try {
+      const pasted = cut
+        ? await backend.updateEntry(entry.id, toChanges(entry, form))
+        : await backend.createEntry(toNewEntry(form, entry));
+      // Weiteres Einfügen legt Kopien an, wie man es von anderen Programmen kennt.
+      this.clipboard = { entry, cut: false };
+      this.select(day, pasted.id);
+    } catch (e) {
+      this.error = this.describe(e);
+    } finally {
+      this.#pasting = false;
+    }
+    await this.refresh();
   }
 
   async remove(id: number) {

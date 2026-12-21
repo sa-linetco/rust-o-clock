@@ -22,13 +22,17 @@ Sprache, Wochenansicht und eigene Farben je Kunde und Projekt stehen in `rust-o-
 Ordner wie das AppImage. Ist der Ordner nicht beschreibbar, liegt die Datei unter
 `~/.config/rust-o-clock/`. Den genutzten Pfad zeigen die Einstellungen.
 
-Ein Klick ins Raster legt einen Eintrag über 15 Minuten an, Aufziehen mit der Maus einen längeren.
+Ein Klick wählt einen Eintrag oder eine Tagesspalte aus. Ein Doppelklick bearbeitet den Eintrag
+oder legt im leeren Raster einen neuen über 15 Minuten an, Aufziehen mit der Maus einen längeren.
 Einträge lassen sich verschieben, auch auf andere Tage, und an der oberen oder unteren Kante
 verlängern oder verkürzen. `Esc` bricht das Ziehen ab.
 
 | Taste | Wirkung |
 |---|---|
-| `N` | Neuer Eintrag (oder Klick ins Raster) |
+| `N` | Neuer Eintrag in der gewählten Spalte |
+| `Strg+C` / `Strg+X` | Gewählten Eintrag kopieren / ausschneiden |
+| `Strg+V` | In die gewählte Spalte einfügen, zur gleichen Uhrzeit |
+| `Enter` | Fokussierten Eintrag bearbeiten |
 | `Strg+Enter` | Formular speichern |
 | `←` / `→` | Woche zurück / vor |
 | `T` | Aktuelle Woche |

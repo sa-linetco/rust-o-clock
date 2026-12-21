@@ -23,7 +23,6 @@
     parseDate,
     parseDuration,
     parseTime,
-    toDay,
   } from "../services/time";
   import { app } from "../stores/app.svelte";
   import type { Entry } from "../types";
@@ -45,8 +44,7 @@
   function initial() {
     const source = entry && toForm(entry);
     if (source && mode === "edit") return source;
-    const today = toDay(new Date());
-    const day = slot?.day ?? source?.day ?? (app.week.includes(today) ? today : app.week[0]);
+    const day = slot?.day ?? source?.day ?? app.day;
     const [start, now] = slot
       ? [slot.start, slot.end % 1440]
       : suggestTimes(day, app.entriesByDay.get(day) ?? [], new Date());
@@ -186,7 +184,7 @@
     error = null;
     try {
       if (mode === "edit" && entry) await app.update(entry.id, toChanges(entry, form));
-      else await app.create(toNewEntry(form));
+      else await app.create(toNewEntry(form, entry));
       onclose();
     } catch (e) {
       error = app.describe(e);

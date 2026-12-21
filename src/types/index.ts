@@ -45,6 +45,7 @@ export interface Entry {
   type: number;
   customers_id: number;
   projects_id: number | null;
+  subprojects_id: number | null;
   services_id: number | null;
   billable: number;
   text: string | null;
@@ -59,6 +60,7 @@ export interface Entry {
 export interface NewEntry {
   customers_id: number;
   projects_id: number | null;
+  subprojects_id?: number | null;
   services_id: number;
   billable: number;
   text: string;
@@ -66,7 +68,7 @@ export interface NewEntry {
   time_until: string;
 }
 
-export type EntryChanges = Partial<NewEntry> & { subprojects_id?: null };
+export type EntryChanges = Partial<NewEntry>;
 
 export interface ColorRule {
   customer_id: number;

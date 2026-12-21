@@ -134,6 +134,7 @@ async fn live_entry_lifecycle() {
         .create_entry(&NewEntry {
             customers_id: customer.id,
             projects_id: None,
+            subprojects_id: None,
             services_id: service.id,
             billable: 0,
             text: "rust-o-clock Live-Test".into(),

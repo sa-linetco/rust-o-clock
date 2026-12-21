@@ -32,14 +32,31 @@
   function onkeydown(event: KeyboardEvent) {
     const target = event.target as HTMLElement;
     if (editing || deleting || settingsOpen || event.defaultPrevented) return;
-    if (event.ctrlKey || event.altKey || event.metaKey) return;
     if (target.closest("input, textarea, [role=menu], [role=dialog]")) return;
+    if (event.altKey || event.metaKey) return;
+    if (event.ctrlKey) {
+      const clipboardActions: Record<string, () => void> = {
+        c: () => app.copy(false),
+        x: () => app.copy(true),
+        v: () => !event.repeat && app.paste(),
+      };
+      const action = clipboardActions[event.key.toLowerCase()];
+      if (action) {
+        event.preventDefault();
+        action();
+      }
+      return;
+    }
     const actions: Record<string, () => void> = {
       n: () => (editing = { mode: "new" }),
       t: () => app.goTo(toDay(new Date())),
       r: () => app.refresh(),
       ArrowLeft: () => app.step(-1),
       ArrowRight: () => app.step(1),
+      Escape: () => {
+        app.clipboard = null;
+        app.selectedId = null;
+      },
     };
     const action = actions[event.key];
     if (!action) return;

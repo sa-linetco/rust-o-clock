@@ -59,10 +59,14 @@ export function toForm(entry: Entry): EntryForm {
   };
 }
 
-export function toNewEntry(form: EntryForm): NewEntry {
+/** Eine Kopie von `source` behält das Teilprojekt, solange das Projekt gleich bleibt. */
+export function toNewEntry(form: EntryForm, source?: Entry): NewEntry {
+  const sameProject =
+    source?.customers_id === form.customerId && source.projects_id === form.projectId;
   return {
     customers_id: form.customerId!,
     projects_id: form.projectId,
+    ...(sameProject && { subprojects_id: source.subprojects_id }),
     services_id: form.serviceId!,
     billable: form.billable ? 1 : 0,
     text: form.text.trim(),

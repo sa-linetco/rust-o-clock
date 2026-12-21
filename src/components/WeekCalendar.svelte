@@ -90,9 +90,13 @@
     drag = { kind, origin, entry, grabbed, x: event.clientX, y: event.clientY };
   }
 
+  /** Farbbalken und Menü reagieren selbst. */
+  const isControl = (event: MouseEvent) =>
+    (event.target as HTMLElement).closest("[data-no-drag]") !== null;
+
   function beginMove(event: PointerEvent, day: Day, block: Block) {
     const target = event.target as HTMLElement;
-    if (!canDrag(block) || target.closest("[data-no-drag]")) return;
+    if (!canDrag(block) || isControl(event)) return;
     const edge = target.closest<HTMLElement>("[data-edge]")?.dataset.edge as DragKind | undefined;
     begin(event, edge ?? "move", { day, start: block.start, end: block.end }, block.entry);
   }
@@ -125,14 +129,13 @@
 
   async function onpointerup() {
     if (!drag || drag.saving) return;
-    const { kind, entry, span } = drag;
+    const { entry, span } = drag;
     if (!span) {
       drag = null;
-      // Ein einfacher Klick auf die Kante öffnet den Eintrag wie überall sonst.
-      if (entry && kind !== "move") actions.onedit(entry);
       return;
     }
     skipNextClick();
+    app.select(span.day, entry?.id);
     if (entry) {
       // Die Vorschau bleibt stehen, bis Clockodo geantwortet hat.
       drag = { ...drag, saving: true };
@@ -181,16 +184,25 @@
     <div class="bg-background sticky left-0 z-10"></div>
     {#each days as day (day)}
       {const entries = $derived(app.entriesByDay.get(day) ?? [])}
-      <div class="min-w-0 border-l px-2 py-1.5" data-testid="day-{day}" data-today={day === today} {@attach reveal}>
-        <div class="flex items-baseline justify-between gap-1">
-          <h2 class="truncate text-sm {day === today ? 'font-semibold' : ''}">
+      <div
+        class="min-w-0 border-l px-2 py-1.5 {day === app.day ? 'bg-foreground/4' : ''}"
+        data-testid="day-{day}"
+        data-today={day === today}
+        {@attach reveal}
+      >
+        <button
+          class="focus-visible:ring-ring/50 flex w-full items-baseline justify-between gap-1 rounded-sm outline-none focus-visible:ring-3"
+          aria-pressed={day === app.day}
+          onclick={() => app.select(day)}
+        >
+          <span class="truncate text-sm {day === today ? 'font-semibold' : ''}">
             {weekday.format(toDate(day))}
             {toDate(day).getDate()}
-          </h2>
+          </span>
           <span class="text-muted-foreground text-xs tabular-nums">
             {totalMinutes(entries) ? formatDuration(totalMinutes(entries)) : "–"}
           </span>
-        </div>
+        </button>
         {#each lumpsums(day) as entry (entry.id)}
           <div class="mt-1 h-5"><EntryBlock {entry} {...actions} /></div>
         {/each}
@@ -232,25 +244,32 @@
     </div>
 
     {#each days as day (day)}
-      <div class="relative min-w-0 border-l" data-day={day} data-testid="column-{day}">
+      <div
+        class="relative min-w-0 border-l {day === app.day ? 'bg-foreground/4' : ''}"
+        data-day={day} data-testid="column-{day}">
         <!-- Per Tastatur legt "N" neue Einträge an. -->
         <button
           class="absolute inset-0 size-full cursor-cell"
           tabindex="-1"
           aria-label="{app.t.newEntry}: {weekday.format(toDate(day))} {toDate(day).getDate()}"
           onpointerdown={(event) => beginCreate(event, day)}
-          onclick={(event) => {
+          onclick={() => app.select(day)}
+          ondblclick={(event) => {
             const start = Math.floor(minutesAt(event.clientY) / STEP) * STEP;
             oncreate({ day, start, end: start + STEP });
           }}
         ></button>
         {#each blocks.get(day)! as block (block.entry.id)}
           <div
-            class="absolute px-px pb-px {drag?.span && drag.entry?.id === block.entry.id
+            class="absolute px-px pb-px {(drag?.span && drag.entry?.id === block.entry.id) ||
+            (app.clipboard?.cut && app.clipboard.entry.id === block.entry.id)
               ? 'opacity-40'
               : ''}"
             role="presentation"
             onpointerdown={(event) => beginMove(event, day, block)}
+            onclick={(event) => !isControl(event) && app.select(day, block.entry.id)}
+            ondblclick={(event) =>
+              !isControl(event) && isEditable(block.entry) && actions.onedit(block.entry)}
             style:top={top(block.start)}
             style:height={height(block)}
             style:left="{(block.lane / block.lanes) * 100}%"

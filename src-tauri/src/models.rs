@@ -47,6 +47,7 @@ pub struct Entry {
     pub kind: i64,
     pub customers_id: i64,
     pub projects_id: Option<i64>,
+    pub subprojects_id: Option<i64>,
     pub services_id: Option<i64>,
     pub billable: i64,
     pub text: Option<String>,
@@ -62,6 +63,8 @@ pub struct Entry {
 pub struct NewEntry {
     pub customers_id: i64,
     pub projects_id: Option<i64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub subprojects_id: Option<i64>,
     pub services_id: i64,
     pub billable: i64,
     pub text: String,

@@ -44,7 +44,10 @@
 </script>
 
 <div
-  class="block-size group relative flex h-full min-h-3.5 overflow-hidden rounded-[5px] text-xs leading-4"
+  class="block-size group relative flex h-full min-h-3.5 overflow-hidden rounded-[5px] text-xs leading-4 {app.selectedId ===
+  entry.id
+    ? 'outline-foreground outline-2 -outline-offset-2'
+    : ''}"
   style:background-color="color-mix(in oklab, {color} 22%, var(--background))"
   data-testid="entry"
   role="group"
@@ -65,10 +68,14 @@
   </ColorPicker>
 
   <button
-    class="focus-visible:ring-ring flex min-w-0 flex-1 flex-col items-start px-1.5 text-left outline-none enabled:cursor-pointer focus-visible:ring-2 focus-visible:ring-inset"
+    class="focus-visible:ring-ring flex min-w-0 flex-1 flex-col items-start px-1.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset"
     title={tooltip}
-    disabled={!editable}
-    onclick={() => onedit(entry)}
+    aria-pressed={app.selectedId === entry.id}
+    onkeydown={(event) => {
+      if (event.key !== "Enter" || event.ctrlKey || !editable) return;
+      event.preventDefault();
+      onedit(entry);
+    }}
   >
     <span class="w-full truncate font-medium">{entry.text || activity}</span>
     {#if entry.text}<span class="second w-full truncate">{activity}</span>{/if}

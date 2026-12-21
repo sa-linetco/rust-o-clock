@@ -253,11 +253,25 @@ test("zeigt Montag bis Freitag und das Wochenende nur mit Buchungen", async () =
   await rowWith("Startseite gebaut").waitForDisplayed();
 });
 
-test("legt per Klick ins Raster einen Eintrag zur passenden Zeit an", async () => {
-  const cell = app.$(`[data-testid="column-${today}"] > button`);
-  // Bezugspunkt ist die Mitte der Spalte, also 11:00 bei 06:00 bis 16:00.
-  const { height } = await cell.getSize();
-  await cell.click({ y: Math.round(((13.3 - 11) / 10) * height) });
+/** Bildschirmposition einer Uhrzeit bei sichtbarem Zeitraum von 06:00 bis 16:00 */
+async function point(day: string, hour: number) {
+  const column = app.$(`[data-testid="column-${day}"]`);
+  const [{ x, y }, { width, height }] = [await column.getLocation(), await column.getSize()];
+  return { x: Math.round(x + width / 2), y: Math.round(y + ((hour - 6) / 10) * height) };
+}
+
+async function clickAt(day: string, hour: number, times = 1) {
+  // Abstand zum vorigen Klick, sonst zählt der Browser beide zusammen.
+  await app.pause(600);
+  const pointer = app.action("pointer").move({ ...(await point(day, hour)), origin: "viewport" });
+  for (let i = 0; i < times; i++) pointer.down().up();
+  await pointer.perform();
+}
+
+test("legt per Doppelklick ins Raster einen Eintrag zur passenden Zeit an", async () => {
+  await clickAt(today, 13.3);
+  expect(await app.$("[role=dialog]").isExisting()).toBe(false);
+  await clickAt(today, 13.3, 2);
   await app.$("#start").waitForDisplayed();
   expect(await app.$("#start").getValue()).toBe("13:15");
   expect(await app.$("#end").getValue()).toBe("13:30");
@@ -265,13 +279,58 @@ test("legt per Klick ins Raster einen Eintrag zur passenden Zeit an", async () =
   await dialogClosed();
 });
 
-/** Zieht mit der Maus, Angaben in Stunden ab 06:00 und Spalten ab der ersten. */
+/** Ein Werktag derselben Woche, der nicht heute ist */
+const otherDay = weekOf(today, true).slice(0, 5).find((day) => day !== today)!;
+
+test("wählt per Klick aus und bearbeitet per Doppelklick", async () => {
+  await clickAt(today, 9);
+  const selected = rowWith("Startseite gebaut").$('button[aria-pressed="true"]');
+  await selected.waitForExist();
+  expect(await app.$("[role=dialog]").isExisting()).toBe(false);
+  screenshot("auswahl");
+  await clickAt(today, 9, 2);
+  await app.$("#text").waitForDisplayed();
+  expect(await app.$("#text").getValue()).toBe("Startseite gebaut");
+  await app.keys(Key.Escape);
+  await dialogClosed();
+});
+
+test("kopiert und verschiebt mit Strg+C, Strg+X und Strg+V in die gewählte Spalte", async () => {
+  const matching = () => mock.entries.filter((e) => e.text === "Startseite gebaut");
+  const original = matching()[0].id;
+  const blocks = (day: string) =>
+    app.$$(`[data-testid="column-${day}"] [data-testid="entry"]`).length;
+
+  await clickAt(today, 9);
+  await app.keys([Key.Ctrl, "c"]);
+  await clickAt(otherDay, 14);
+  await app.keys([Key.Ctrl, "v"]);
+  await app.waitUntil(async () => (await blocks(otherDay)) === 1);
+  expect(matching()).toHaveLength(2);
+  const copy = matching().find((e) => e.id !== original)!;
+  expect(copy).toMatchObject({
+    time_since: toUtc(otherDay, 480),
+    time_until: toUtc(otherDay, 600),
+    projects_id: 11,
+    services_id: 101,
+  });
+
+  // Die Kopie ist ausgewählt. Ausschneiden allein ändert in Clockodo nichts.
+  await app.keys([Key.Ctrl, "x"]);
+  expect(matching()).toHaveLength(2);
+  await clickAt(today, 14);
+  await app.keys([Key.Ctrl, "v"]);
+  await app.waitUntil(async () => (await blocks(otherDay)) === 0);
+  expect(matching()).toHaveLength(2);
+  expect(copy.time_since).toBe(toUtc(today, 480));
+
+  mock.entries = mock.entries.filter((e) => e !== copy);
+  await app.keys("r");
+  await app.waitUntil(async () => (await blocks(today)) === 2);
+});
+
+/** Zieht mit der Maus, Angaben in Stunden. */
 async function dragMouse(day: string, from: number, toDay: string, to: number) {
-  const point = async (day: string, hour: number) => {
-    const column = app.$(`[data-testid="column-${day}"]`);
-    const [{ x, y }, { width, height }] = [await column.getLocation(), await column.getSize()];
-    return { x: Math.round(x + width / 2), y: Math.round(y + ((hour - 6) / 10) * height) };
-  };
   const [start, end] = [await point(day, from), await point(toDay, to)];
   await app
     .action("pointer")
@@ -285,8 +344,7 @@ async function dragMouse(day: string, from: number, toDay: string, to: number) {
 
 test("verschiebt und verlängert Einträge mit der Maus", async () => {
   const entry = () => mock.entries.find((e) => e.text === "Startseite gebaut")!;
-  // Ein Werktag derselben Woche, der nicht heute ist
-  const other = weekOf(today, true).slice(0, 5).find((day) => day !== today)!;
+  const other = otherDay;
 
   await dragMouse(today, 9, other, 11.5);
   await rowWith("10:30–12:30").waitForDisplayed();

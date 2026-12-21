@@ -30,7 +30,8 @@ feinen im 15-Minuten-Raster, dazu die aktuelle Uhrzeit. Tages- und Wochensummen,
 Sprung zu heute, manuelles Aktualisieren. Einstellbar sind der Zeitraum (Standard 06:00 bis
 16:00) und ob das Wochenende erscheint (Standard nein). Buchungen am Wochenende oder außerhalb
 des Zeitraums sind immer sichtbar. Einträge lassen sich im 15-Minuten-Raster aufziehen, verschieben
-und an den Kanten verlängern oder verkürzen.
+und an den Kanten verlängern oder verkürzen. Ein Klick wählt aus, ein Doppelklick bearbeitet.
+Kopieren, Ausschneiden und Einfügen per Tastatur, Ziel ist die gewählte Tagesspalte.
 
 **Farben:** Clockodo kennt nur eine Farbe je Kunde. Die App bietet zusätzlich eigene Farben je
 Kombination aus Kunde und Projekt. Ohne eigene Farbe gilt die Kundenfarbe.
