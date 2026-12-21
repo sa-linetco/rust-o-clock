@@ -15,8 +15,8 @@
     toForm,
     toNewEntry,
   } from "../services/entries";
+  import type { Span } from "../services/calendar";
   import {
-    type Day,
     formatDate,
     formatDuration,
     formatTime,
@@ -37,12 +37,10 @@
   }: {
     mode: "new" | "edit" | "duplicate";
     entry?: Entry;
-    /** Angeklickte Stelle im Kalender */
-    slot?: { day: Day; start: number };
+    /** Im Kalender gewählter Zeitraum */
+    slot?: Span;
     onclose: () => void;
   } = $props();
-
-  const SLOT_MINUTES = 60;
 
   function initial() {
     const source = entry && toForm(entry);
@@ -50,7 +48,7 @@
     const today = toDay(new Date());
     const day = slot?.day ?? source?.day ?? (app.week.includes(today) ? today : app.week[0]);
     const [start, now] = slot
-      ? [slot.start, (slot.start + SLOT_MINUTES) % 1440]
+      ? [slot.start, slot.end % 1440]
       : suggestTimes(day, app.entriesByDay.get(day) ?? [], new Date());
     // Ein Duplikat behält die Dauer und schließt an den letzten Eintrag an.
     const end = source ? (start + spanMinutes(source.start, source.end)) % 1440 : now;

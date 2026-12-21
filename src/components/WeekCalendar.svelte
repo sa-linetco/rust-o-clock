@@ -1,15 +1,41 @@
 <script lang="ts">
-  import { type Block, blocksOf, hourRange, visibleDays } from "../services/calendar";
-  import { totalMinutes } from "../services/entries";
+  import {
+    type Block,
+    blocksOf,
+    type DragKind,
+    dragged,
+    hourRange,
+    type Span,
+    STEP,
+    visibleDays,
+  } from "../services/calendar";
+  import { isEditable, totalMinutes } from "../services/entries";
   import { type Day, formatDuration, formatTime, toDate, toDay } from "../services/time";
   import { app } from "../stores/app.svelte";
+  import type { Entry } from "../types";
   import EntryBlock, { type EntryActions } from "./EntryBlock.svelte";
 
-  let { oncreate, ...actions }: { oncreate: (day: Day, start: number) => void } & EntryActions =
+  let { oncreate, ...actions }: { oncreate: (span: Span) => void } & EntryActions =
     $props();
 
-  /** Raster für neue Einträge und feine Linien */
-  const STEP = 15;
+  /** Ab so vielen Pixeln ist es ein Ziehen und kein Klick mehr. */
+  const DRAG_THRESHOLD = 4;
+
+  interface Drag {
+    kind: DragKind;
+    entry?: Entry;
+    origin: Span;
+    grabbed: number;
+    x: number;
+    y: number;
+    /** Vorschau, sobald wirklich gezogen wird */
+    span?: Span;
+    saving?: boolean;
+  }
+
+  let body: HTMLElement;
+  let drag = $state.raw<Drag | null>(null);
+  let suppressClick = false;
 
   let now = $state(new Date());
   $effect(() => {
@@ -42,10 +68,96 @@
 
   const top = (minutes: number) => `${((minutes - first) / length) * 100}%`;
 
-  function create(event: MouseEvent, day: Day) {
-    const column = (event.currentTarget as HTMLElement).getBoundingClientRect();
-    const minutes = first + ((event.clientY - column.top) / column.height) * length;
-    oncreate(day, Math.floor(minutes / STEP) * STEP);
+  const height = (span: { start: number; end: number }) =>
+    `${((span.end - span.start) / length) * 100}%`;
+
+  function minutesAt(clientY: number) {
+    const { top, height } = body.getBoundingClientRect();
+    return first + ((clientY - top) / height) * length;
+  }
+
+  /** Spalte unter dem Zeiger, außerhalb des Rasters die nächstgelegene */
+  function dayAt(clientX: number): Day {
+    const columns = [...body.querySelectorAll<HTMLElement>("[data-day]")];
+    const hit = columns.find((c) => clientX < c.getBoundingClientRect().right) ?? columns.at(-1)!;
+    return hit.dataset.day!;
+  }
+
+  function begin(event: PointerEvent, kind: DragKind, origin: Span, entry?: Entry) {
+    // Bei Touch bleibt Wischen zum Scrollen da.
+    if (event.button !== 0 || event.pointerType === "touch" || drag) return;
+    const grabbed = minutesAt(event.clientY);
+    drag = { kind, origin, entry, grabbed, x: event.clientX, y: event.clientY };
+  }
+
+  function beginMove(event: PointerEvent, day: Day, block: Block) {
+    const target = event.target as HTMLElement;
+    if (!canDrag(block) || target.closest("[data-no-drag]")) return;
+    const edge = target.closest<HTMLElement>("[data-edge]")?.dataset.edge as DragKind | undefined;
+    begin(event, edge ?? "move", { day, start: block.start, end: block.end }, block.entry);
+  }
+
+  function beginCreate(event: PointerEvent, day: Day) {
+    const start = Math.floor(minutesAt(event.clientY) / STEP) * STEP;
+    begin(event, "create", { day, start, end: start + STEP });
+  }
+
+  /** Einträge über Mitternacht sind hier nur zum Teil zu sehen und nur im Formular änderbar. */
+  const canDrag = ({ entry, start, end }: Block) =>
+    isEditable(entry) &&
+    Math.abs(Date.parse(entry.time_until!) - Date.parse(entry.time_since) - (end - start) * 60_000) <
+      60_000;
+
+  function onpointermove(event: PointerEvent) {
+    if (!drag || drag.saving) return;
+    if (!drag.span && Math.hypot(event.clientX - drag.x, event.clientY - drag.y) < DRAG_THRESHOLD)
+      return;
+    const span = dragged(
+      drag.kind,
+      drag.origin,
+      drag.grabbed,
+      dayAt(event.clientX),
+      minutesAt(event.clientY),
+      [first, first + length],
+    );
+    drag = { ...drag, span };
+  }
+
+  async function onpointerup() {
+    if (!drag || drag.saving) return;
+    const { kind, entry, span } = drag;
+    if (!span) {
+      drag = null;
+      // Ein einfacher Klick auf die Kante öffnet den Eintrag wie überall sonst.
+      if (entry && kind !== "move") actions.onedit(entry);
+      return;
+    }
+    skipNextClick();
+    if (entry) {
+      // Die Vorschau bleibt stehen, bis Clockodo geantwortet hat.
+      drag = { ...drag, saving: true };
+      await app.reschedule(entry, span);
+    } else oncreate(span);
+    drag = null;
+  }
+
+  /** Nach dem Loslassen meldet der Browser noch einen Klick, der nichts öffnen soll. */
+  function skipNextClick() {
+    suppressClick = true;
+    setTimeout(() => (suppressClick = false));
+  }
+
+  function onclickcapture(event: MouseEvent) {
+    if (suppressClick) event.stopPropagation();
+  }
+
+  function onkeydowncapture(event: KeyboardEvent) {
+    if (!drag?.span) return;
+    event.preventDefault();
+    if (event.key === "Escape" && !drag.saving) {
+      drag = null;
+      skipNextClick();
+    }
   }
 
   /** In schmalen Fenstern soll der heutige Tag zuerst zu sehen sein. */
@@ -54,7 +166,14 @@
   }
 </script>
 
-<div class="flex min-h-0 flex-1 flex-col overflow-auto" data-testid="calendar">
+<svelte:window
+  {onpointermove}
+  {onpointerup}
+  {onkeydowncapture}
+  onpointercancel={() => !drag?.saving && (drag = null)}
+/>
+
+<div class="flex min-h-0 flex-1 flex-col overflow-auto select-none" data-testid="calendar">
   <div
     class="bg-background sticky top-0 z-20 grid min-w-max shrink-0 border-b"
     style:grid-template-columns={columns}
@@ -80,7 +199,10 @@
   </div>
 
   <div
+    bind:this={body}
     class="relative grid min-w-max flex-1 shrink-0"
+    role="presentation"
+    {onclickcapture}
     style:grid-template-columns={columns}
     style:min-height="{(length / 60) * 3}rem"
   >
@@ -110,25 +232,52 @@
     </div>
 
     {#each days as day (day)}
-      <div class="relative min-w-0 border-l" data-testid="column-{day}">
+      <div class="relative min-w-0 border-l" data-day={day} data-testid="column-{day}">
         <!-- Per Tastatur legt "N" neue Einträge an. -->
         <button
           class="absolute inset-0 size-full cursor-cell"
           tabindex="-1"
           aria-label="{app.t.newEntry}: {weekday.format(toDate(day))} {toDate(day).getDate()}"
-          onclick={(event) => create(event, day)}
+          onpointerdown={(event) => beginCreate(event, day)}
+          onclick={(event) => {
+            const start = Math.floor(minutesAt(event.clientY) / STEP) * STEP;
+            oncreate({ day, start, end: start + STEP });
+          }}
         ></button>
         {#each blocks.get(day)! as block (block.entry.id)}
           <div
-            class="absolute px-px pb-px"
+            class="absolute px-px pb-px {drag?.span && drag.entry?.id === block.entry.id
+              ? 'opacity-40'
+              : ''}"
+            role="presentation"
+            onpointerdown={(event) => beginMove(event, day, block)}
             style:top={top(block.start)}
-            style:height="{((block.end - block.start) / length) * 100}%"
+            style:height={height(block)}
             style:left="{(block.lane / block.lanes) * 100}%"
             style:width="{100 / block.lanes}%"
           >
             <EntryBlock entry={block.entry} {...actions} />
+            {#if canDrag(block)}
+              <div data-edge="start" class="absolute top-0 right-6 left-2 h-1 cursor-ns-resize"></div>
+              <div data-edge="end" class="absolute right-0 bottom-0 left-2 h-1.5 cursor-ns-resize"></div>
+            {/if}
           </div>
         {/each}
+        {#if drag?.span?.day === day}
+          <div
+            class="border-primary bg-primary/15 pointer-events-none absolute inset-x-px z-10 overflow-hidden rounded-[5px] border-2 px-1.5 text-xs leading-4 font-medium tabular-nums"
+            style:top={top(drag.span.start)}
+            style:height={height(drag.span)}
+            style:border-color={drag.entry
+              ? app.color(drag.entry.customers_id, drag.entry.projects_id)
+              : undefined}
+            data-testid="drag-preview"
+          >
+            <span class="bg-background/80 rounded-sm"
+              >{formatTime(drag.span.start)}–{formatTime(drag.span.end)}</span
+            >
+          </div>
+        {/if}
         {#if day === today && nowMinutes >= first && nowMinutes < first + length}
           <div
             class="pointer-events-none absolute inset-x-0 border-t border-red-600 dark:border-red-500"

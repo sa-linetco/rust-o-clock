@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import type { Entry } from "../types";
-import { blocksOf, hourRange, visibleDays } from "./calendar";
+import { blocksOf, dragged, hourRange, visibleDays } from "./calendar";
 import { toUtc, weekOf } from "./time";
 
 const DAY = "2026-12-21";
@@ -47,4 +47,36 @@ test("erweitert den Zeitraum um Buchungen außerhalb", () => {
   expect(hourRange([], 6, 16)).toEqual([6, 16]);
   const blocks = blocksOf(DAY, [entry(5.5, 7), entry(17, 18.25)], now);
   expect(hourRange(blocks, 6, 16)).toEqual([5, 19]);
+});
+
+test("verschiebt mit gleicher Dauer im Raster und auf andere Tage", () => {
+  const origin = { day: DAY, start: 547, end: 607 };
+  const move = (day: string, minutes: number) =>
+    dragged("move", origin, 560, day, minutes, [360, 960]);
+  expect(move("2026-12-22", 563)).toEqual({ day: "2026-12-22", start: 547, end: 607 });
+  expect(move(DAY, 620)).toEqual({ day: DAY, start: 600, end: 660 });
+  expect(move(DAY, 2000)).toEqual({ day: DAY, start: 900, end: 960 });
+});
+
+test("verlängert und verkürzt an den Kanten bis auf mindestens 15 Minuten", () => {
+  const origin = { day: DAY, start: 540, end: 600 };
+  const drag = (kind: "start" | "end", from: number, to: number) => {
+    const { start, end } = dragged(kind, origin, from, DAY, to, [360, 960]);
+    return [start, end];
+  };
+  expect(drag("end", 599, 645)).toEqual([540, 645]);
+  expect(drag("end", 599, 400)).toEqual([540, 555]);
+  expect(drag("start", 541, 511)).toEqual([510, 600]);
+  expect(drag("start", 541, 900)).toEqual([585, 600]);
+});
+
+test("zieht einen neuen Zeitraum in beide Richtungen auf", () => {
+  const origin = { day: DAY, start: 600, end: 615 };
+  const drag = (to: number) => {
+    const { start, end } = dragged("create", origin, 605, DAY, to, [360, 960]);
+    return [start, end];
+  };
+  expect(drag(606)).toEqual([600, 615]);
+  expect(drag(685)).toEqual([600, 690]);
+  expect(drag(550)).toEqual([540, 615]);
 });

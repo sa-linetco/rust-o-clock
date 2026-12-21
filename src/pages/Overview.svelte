@@ -9,12 +9,13 @@
   import EntryDialog from "../components/EntryDialog.svelte";
   import SettingsDialog from "../components/SettingsDialog.svelte";
   import WeekCalendar from "../components/WeekCalendar.svelte";
+  import type { Span } from "../services/calendar";
   import { totalMinutes } from "../services/entries";
-  import { type Day, formatDuration, toDate, toDay } from "../services/time";
+  import { formatDuration, toDate, toDay } from "../services/time";
   import { app } from "../stores/app.svelte";
   import type { Entry } from "../types";
 
-  type Editing = { mode: "new" | "edit" | "duplicate"; entry?: Entry; slot?: { day: Day; start: number } };
+  type Editing = { mode: "new" | "edit" | "duplicate"; entry?: Entry; slot?: Span };
 
   let editing = $state<Editing | null>(null);
   let deleting = $state<Entry | null>(null);
@@ -103,7 +104,7 @@
 </header>
 
 <WeekCalendar
-  oncreate={(day, start) => (editing = { mode: "new", slot: { day, start } })}
+  oncreate={(slot) => (editing = { mode: "new", slot })}
   onedit={(entry) => (editing = { mode: "edit", entry })}
   onduplicate={(entry) => (editing = { mode: "duplicate", entry })}
   ondelete={(entry) => (deleting = entry)}

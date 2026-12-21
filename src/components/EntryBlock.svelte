@@ -65,7 +65,7 @@
   </ColorPicker>
 
   <button
-    class="focus-visible:ring-ring flex min-w-0 flex-1 flex-col px-1.5 text-left outline-none enabled:cursor-pointer focus-visible:ring-2 focus-visible:ring-inset"
+    class="focus-visible:ring-ring flex min-w-0 flex-1 flex-col items-start px-1.5 text-left outline-none enabled:cursor-pointer focus-visible:ring-2 focus-visible:ring-inset"
     title={tooltip}
     disabled={!editable}
     onclick={() => onedit(entry)}
@@ -77,6 +77,7 @@
 
   <DropdownMenu.Root bind:open={menuOpen}>
     <DropdownMenu.Trigger
+      data-no-drag
       class="bg-background/80 focus-visible:ring-ring absolute top-0 right-0 flex h-3.5 w-5 items-center justify-center rounded-bl-[5px] opacity-0 outline-none group-hover:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 aria-expanded:opacity-100"
       aria-label={app.t.actions}><EllipsisIcon class="size-3.5" /></DropdownMenu.Trigger
     >

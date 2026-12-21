@@ -41,7 +41,7 @@
 </script>
 
 <Popover.Root bind:open onOpenChange={(isOpen) => isOpen && (hex = color)}>
-  <Popover.Trigger class={className} aria-label="{app.t.changeColor}: {label}" title={app.t.changeColor}>
+  <Popover.Trigger data-no-drag class={className} aria-label="{app.t.changeColor}: {label}" title={app.t.changeColor}>
     {@render children(color)}
   </Popover.Trigger>
   <Popover.Content class="w-60" align="start">

@@ -76,3 +76,50 @@ export function hourRange(blocks: Block[], dayStart: number, dayEnd: number): [n
     Math.max(dayEnd, ...blocks.map((b) => Math.ceil(b.end / 60))),
   ];
 }
+
+export interface Span {
+  day: Day;
+  start: number;
+  end: number;
+}
+
+export type DragKind = "move" | "start" | "end" | "create";
+
+/** Raster in Minuten für Ziehen und Klicken */
+export const STEP = 15;
+
+const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(value, max));
+const snap = (minutes: number) => Math.round(minutes / STEP) * STEP;
+
+/**
+ * Zeitraum, der beim Ziehen entsteht. `grabbed` und `minutes` sind die Zeiten unter dem
+ * Zeiger am Anfang und jetzt, `min` und `max` begrenzen das sichtbare Raster.
+ */
+export function dragged(
+  kind: DragKind,
+  origin: Span,
+  grabbed: number,
+  day: Day,
+  minutes: number,
+  [min, max]: [number, number],
+): Span {
+  const { start, end } = origin;
+  const shift = snap(minutes - grabbed);
+  if (kind === "create") {
+    const anchor = Math.floor(grabbed / STEP) * STEP;
+    return {
+      day: origin.day,
+      start: clamp(Math.floor(minutes / STEP) * STEP, min, anchor),
+      end: clamp(Math.ceil(minutes / STEP) * STEP, anchor + STEP, max),
+    };
+  }
+  // Wer nur den Tag wechselt oder zurückzieht, behält krumme Zeiten wie 09:07.
+  if (kind === "move") {
+    const moved = shift === 0 ? start : clamp(snap(start + shift), min, max - (end - start));
+    return { day, start: moved, end: moved + end - start };
+  }
+  if (shift === 0) return origin;
+  return kind === "start"
+    ? { ...origin, start: clamp(snap(start + shift), min, Math.max(min, end - STEP)) }
+    : { ...origin, end: clamp(snap(end + shift), Math.min(max, start + STEP), max) };
+}

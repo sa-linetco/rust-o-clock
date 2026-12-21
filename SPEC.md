@@ -29,7 +29,8 @@ Tätigkeiten. Startzeit aus dem letzten Eintrag, Dauer aus Start und Ende (und u
 feinen im 15-Minuten-Raster, dazu die aktuelle Uhrzeit. Tages- und Wochensummen, Navigation,
 Sprung zu heute, manuelles Aktualisieren. Einstellbar sind der Zeitraum (Standard 06:00 bis
 16:00) und ob das Wochenende erscheint (Standard nein). Buchungen am Wochenende oder außerhalb
-des Zeitraums sind immer sichtbar.
+des Zeitraums sind immer sichtbar. Einträge lassen sich im 15-Minuten-Raster aufziehen, verschieben
+und an den Kanten verlängern oder verkürzen.
 
 **Farben:** Clockodo kennt nur eine Farbe je Kunde. Die App bietet zusätzlich eigene Farben je
 Kombination aus Kunde und Projekt. Ohne eigene Farbe gilt die Kundenfarbe.

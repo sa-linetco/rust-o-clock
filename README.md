@@ -22,6 +22,10 @@ Sprache, Wochenansicht und eigene Farben je Kunde und Projekt stehen in `rust-o-
 Ordner wie das AppImage. Ist der Ordner nicht beschreibbar, liegt die Datei unter
 `~/.config/rust-o-clock/`. Den genutzten Pfad zeigen die Einstellungen.
 
+Ein Klick ins Raster legt einen Eintrag über 15 Minuten an, Aufziehen mit der Maus einen längeren.
+Einträge lassen sich verschieben, auch auf andere Tage, und an der oberen oder unteren Kante
+verlängern oder verkürzen. `Esc` bricht das Ziehen ab.
+
 | Taste | Wirkung |
 |---|---|
 | `N` | Neuer Eintrag (oder Klick ins Raster) |

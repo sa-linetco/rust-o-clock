@@ -2,7 +2,8 @@ import { de } from "../i18n/de";
 import { en } from "../i18n/en";
 import * as backend from "../services/backend";
 import { customerColor, findRule, withoutRule, withRule } from "../services/colors";
-import { byStart, entryDay } from "../services/entries";
+import type { Span } from "../services/calendar";
+import { byStart, entryDay, toChanges, toForm } from "../services/entries";
 import { addDays, type Day, toDay, toUtc, weekOf } from "../services/time";
 import type {
   BackendError,
@@ -184,6 +185,15 @@ class AppStore {
     if (Object.keys(changes).length === 0) return;
     await backend.updateEntry(id, changes);
     await this.refresh();
+  }
+
+  /** Verschieben oder Verlängern im Kalender */
+  async reschedule(entry: Entry, span: Span) {
+    try {
+      await this.update(entry.id, toChanges(entry, { ...toForm(entry), ...span }));
+    } catch (e) {
+      this.error = this.describe(e);
+    }
   }
 
   async remove(id: number) {

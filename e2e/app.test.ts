@@ -260,7 +260,61 @@ test("legt per Klick ins Raster einen Eintrag zur passenden Zeit an", async () =
   await cell.click({ y: Math.round(((13.3 - 11) / 10) * height) });
   await app.$("#start").waitForDisplayed();
   expect(await app.$("#start").getValue()).toBe("13:15");
-  expect(await app.$("#end").getValue()).toBe("14:15");
+  expect(await app.$("#end").getValue()).toBe("13:30");
+  await app.keys(Key.Escape);
+  await dialogClosed();
+});
+
+/** Zieht mit der Maus, Angaben in Stunden ab 06:00 und Spalten ab der ersten. */
+async function dragMouse(day: string, from: number, toDay: string, to: number) {
+  const point = async (day: string, hour: number) => {
+    const column = app.$(`[data-testid="column-${day}"]`);
+    const [{ x, y }, { width, height }] = [await column.getLocation(), await column.getSize()];
+    return { x: Math.round(x + width / 2), y: Math.round(y + ((hour - 6) / 10) * height) };
+  };
+  const [start, end] = [await point(day, from), await point(toDay, to)];
+  await app
+    .action("pointer")
+    .move({ ...start, origin: "viewport" })
+    .down()
+    .move({ x: start.x, y: start.y + 8, origin: "viewport" })
+    .move({ ...end, origin: "viewport", duration: 100 })
+    .up()
+    .perform();
+}
+
+test("verschiebt und verlängert Einträge mit der Maus", async () => {
+  const entry = () => mock.entries.find((e) => e.text === "Startseite gebaut")!;
+  // Ein Werktag derselben Woche, der nicht heute ist
+  const other = weekOf(today, true).slice(0, 5).find((day) => day !== today)!;
+
+  await dragMouse(today, 9, other, 11.5);
+  await rowWith("10:30–12:30").waitForDisplayed();
+  expect(entry()).toMatchObject({
+    time_since: toUtc(other, 630),
+    time_until: toUtc(other, 750),
+    customers_id: 1,
+    projects_id: 11,
+  });
+
+  // Untere Kante: 12:30 auf 13:15, danach obere Kante: 10:30 auf 11:00
+  await dragMouse(other, 12.47, other, 13.22);
+  await rowWith("10:30–13:15").waitForDisplayed();
+  await dragMouse(other, 10.53, other, 11.03);
+  await rowWith("11:00–13:15").waitForDisplayed();
+  expect(await app.$("[role=dialog]").isExisting()).toBe(false);
+
+  // Zurück für die folgenden Tests
+  await dragMouse(other, 12, today, 9);
+  await rowWith("08:00–10:15").waitForDisplayed();
+  expect(entry().time_since).toBe(toUtc(today, 480));
+});
+
+test("zieht im leeren Raster einen Zeitraum auf", async () => {
+  await dragMouse(today, 13.1, today, 14.6);
+  await app.$("#start").waitForDisplayed();
+  expect(await app.$("#start").getValue()).toBe("13:00");
+  expect(await app.$("#end").getValue()).toBe("14:45");
   await app.keys(Key.Escape);
   await dialogClosed();
 });
