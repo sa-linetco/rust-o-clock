@@ -9,6 +9,7 @@ export const en: Messages = {
   loginHint: "You can find your API key in Clockodo under “Personal data”.",
   email: "Email address",
   apiKey: "API key",
+  keyFromEnv: "Taken from .env",
   connect: "Connect",
   connecting: "Checking connection …",
   retry: "Try again",

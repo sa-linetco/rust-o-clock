@@ -20,9 +20,12 @@ test("fragt ohne gespeicherte Zugangsdaten nach der Anmeldung", async () => {
 
 test("nennt den Grund, wenn die Anmeldung nicht wiederhergestellt werden kann", async () => {
   mockIPC((command) => {
+    if (command === "env_user") return "a@example.com";
     if (command === "restore_session") throw { kind: "network", message: "offline" };
     return { settings: { language: "de", colors: [] }, path: "/tmp/config.json" };
   });
   render(App);
   expect((await screen.findByRole("alert")).textContent).toContain("nicht erreichbar");
+  expect((screen.getByLabelText("E-Mail-Adresse") as HTMLInputElement).value).toBe("a@example.com");
+  expect((screen.getByLabelText("API-Schlüssel") as HTMLInputElement).required).toBe(false);
 });

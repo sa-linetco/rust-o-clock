@@ -11,6 +11,7 @@ name = "rust_o_clock_lib"
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
+dotenvy = "0.15"
 keyring = "4"
 reqwest = { version = "0.13", default-features = false, features = ["json", "query", "rustls"] }
 serde = { version = "1.0.230", features = ["derive"] }

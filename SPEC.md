@@ -18,7 +18,8 @@ tauri-driver. Entwicklung und Build ausschließlich in Docker. Distribution als 
 ## Funktionen
 
 **Anmeldung:** E-Mail-Adresse und API-Schlüssel über die Oberfläche, Prüfung beim Verbinden,
-Speicherung im System-Schlüsselbund, Abmelden über die Einstellungen.
+Speicherung im System-Schlüsselbund, Abmelden über die Einstellungen. Stehen Zugangsdaten in
+einer `.env`, meldet sich die App damit automatisch an.
 
 **Zeiterfassung:** Einträge anzeigen, erstellen, bearbeiten, duplizieren und löschen.
 Durchsuchbare Auswahl von Kunde, Projekt und Leistung. Vorschläge aus zuletzt verwendeten

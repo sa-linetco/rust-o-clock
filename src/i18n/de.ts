@@ -8,6 +8,7 @@ export const de = {
   loginHint: "Den API-Schlüssel findest du in Clockodo unter „Persönliche Daten“.",
   email: "E-Mail-Adresse",
   apiKey: "API-Schlüssel",
+  keyFromEnv: "Aus .env übernommen",
   connect: "Verbinden",
   connecting: "Verbindung wird geprüft …",
   retry: "Erneut versuchen",

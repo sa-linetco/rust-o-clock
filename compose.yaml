@@ -10,7 +10,7 @@ x-base: &base
   init: true
   volumes:
     - .:/app
-    # Clockodo-Zugangsdaten sind in den Containern nicht lesbar (Ausnahme: "live").
+    # Clockodo-Zugangsdaten sind in den Containern nicht lesbar (Ausnahmen: "app" und "live").
     - /dev/null:/app/.env:ro
     - node_modules:/app/node_modules
     - cargo:/cache/cargo
@@ -29,6 +29,10 @@ services:
   app:
     <<: *base
     command: with-session sh -c "npm install && npm run tauri dev"
+    # Automatische Anmeldung, falls vorhanden
+    env_file:
+      - path: .env
+        required: false
     shm_size: 1gb
     environment:
       <<: *webkit

@@ -23,6 +23,8 @@ const isBackendError = (e: unknown): e is BackendError =>
 class AppStore {
   status = $state<"starting" | "login" | "ready">("starting");
   session = $state<Session | null>(null);
+  /** E-Mail-Adresse aus der .env, falls dort Zugangsdaten stehen */
+  envUser = $state<string | null>(null);
   master = $state.raw<MasterData>({ customers: [], projects: [], services: [] });
   settings = $state.raw<Settings>({ language: null, colors: [] });
   settingsPath = $state("");
@@ -79,6 +81,7 @@ class AppStore {
       this.error = this.describe(e);
     }
     try {
+      this.envUser = await backend.envUser();
       const session = await backend.restoreSession();
       if (session) return await this.#open(session);
     } catch (e) {

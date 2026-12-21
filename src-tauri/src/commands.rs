@@ -66,11 +66,21 @@ async fn connect(credentials: Credentials) -> Result<Session> {
     })
 }
 
-/// Stellt die Sitzung aus dem Schlüsselbund wieder her.
+/// E-Mail-Adresse aus der `.env`, um die Anmeldung vorzubelegen. Der Schlüssel bleibt hier.
+#[tauri::command]
+pub fn env_user() -> Option<String> {
+    credentials::from_env().map(|c| c.user)
+}
+
+/// Meldet mit den Zugangsdaten aus `.env` oder sonst aus dem Schlüsselbund an.
 #[tauri::command]
 pub async fn restore_session(state: State<'_, AppState>) -> Result<Option<SessionInfo>> {
-    let Some(credentials) = blocking(credentials::load).await? else {
-        return Ok(None);
+    let credentials = match credentials::from_env() {
+        Some(credentials) => credentials,
+        None => match blocking(credentials::load).await? {
+            Some(credentials) => credentials,
+            None => return Ok(None),
+        },
     };
     let session = connect(credentials).await?;
     *state.0.lock().unwrap() = Some(session.clone());
@@ -82,15 +92,26 @@ pub async fn restore_session(state: State<'_, AppState>) -> Result<Option<Sessio
 }
 
 /// Prüft die Zugangsdaten und speichert sie nur, wenn Clockodo sie annimmt.
+/// Ein leerer Schlüssel steht für den aus der `.env`, der nicht zusätzlich gespeichert wird.
 #[tauri::command]
 pub async fn login(state: State<'_, AppState>, user: String, key: String) -> Result<SessionInfo> {
-    let credentials = Credentials {
+    let mut credentials = Credentials {
         user: user.trim().to_owned(),
         key: key.trim().to_owned(),
     };
+    let use_env = credentials.key.is_empty();
+    if use_env {
+        credentials = credentials::from_env()
+            .filter(|env| env.user == credentials.user)
+            .ok_or(Error::Unauthorized)?;
+    }
     let session = connect(credentials.clone()).await?;
     *state.0.lock().unwrap() = Some(session.clone());
-    let saved = blocking(move || credentials::save(&credentials)).await;
+    let saved = if use_env {
+        Ok(())
+    } else {
+        blocking(move || credentials::save(&credentials)).await
+    };
     if let Err(e) = &saved {
         tracing::warn!("Zugangsdaten nicht gespeichert: {e}");
     }

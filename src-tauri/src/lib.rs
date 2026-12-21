@@ -25,6 +25,7 @@ pub fn run() {
         }))
         .manage(commands::AppState::default())
         .invoke_handler(tauri::generate_handler![
+            commands::env_user,
             commands::restore_session,
             commands::login,
             commands::logout,

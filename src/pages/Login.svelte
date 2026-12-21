@@ -4,10 +4,13 @@
   import { Label } from "$lib/components/ui/label";
   import { app } from "../stores/app.svelte";
 
-  let user = $state("");
+  let user = $state(app.envUser ?? "");
   let key = $state("");
   let busy = $state(false);
   let error = $state<string | null>(null);
+
+  /** Ohne Eingabe nimmt das Backend den Schlüssel aus der .env. */
+  const keyFromEnv = $derived(app.envUser !== null && user.trim() === app.envUser);
 
   async function submit(event: SubmitEvent) {
     event.preventDefault();
@@ -34,7 +37,14 @@
     </div>
     <div class="grid gap-1.5">
       <Label for="key">{app.t.apiKey}</Label>
-      <Input id="key" type="password" bind:value={key} required autocomplete="off" />
+      <Input
+        id="key"
+        type="password"
+        bind:value={key}
+        required={!keyFromEnv}
+        placeholder={keyFromEnv ? app.t.keyFromEnv : undefined}
+        autocomplete="off"
+      />
     </div>
     {#if error}<p role="alert" class="text-destructive text-sm">{error}</p>{/if}
     <Button type="submit" disabled={busy}>{busy ? app.t.connecting : app.t.connect}</Button>

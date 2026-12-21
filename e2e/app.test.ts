@@ -1,5 +1,5 @@
 import { type ChildProcess, execFileSync, spawn } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { connect } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -263,4 +263,28 @@ test("Abmelden entfernt die gespeicherten Zugangsdaten", async () => {
   await app.deleteSession();
   await startApp();
   await app.$("#email").waitForDisplayed();
+});
+
+test("meldet mit den Zugangsdaten aus .env automatisch an", async () => {
+  const restartWithEnv = async (key: string) => {
+    writeFileSync(join(appDir, ".env"), `CLOCKODO_API_USER=${USER}\nCLOCKODO_API_KEY=${key}\n`);
+    await app.deleteSession();
+    await startApp();
+  };
+
+  await restartWithEnv("falsch");
+  await app.$("[role=alert]").waitForDisplayed();
+  expect(await app.$("#email").getValue()).toBe(USER);
+
+  await restartWithEnv(KEY);
+  await rowWith("Startseite gebaut").waitForDisplayed();
+
+  // Nach dem Abmelden genügt ein Klick, der Schlüssel erscheint nicht in der Maske.
+  await button("Settings").click();
+  await button("Sign out").click();
+  await app.$("#email").waitForDisplayed();
+  expect(await app.$("#email").getValue()).toBe(USER);
+  expect(await app.$("#key").getValue()).toBe("");
+  await button("Connect").click();
+  await rowWith("Startseite gebaut").waitForDisplayed();
 });

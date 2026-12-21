@@ -15,6 +15,10 @@ chmod +x rust-o-clock_*.AppImage
 Beim ersten Start fragt die App nach E-Mail-Adresse und API-Schlüssel (in Clockodo unter
 „Persönliche Daten“). Die Zugangsdaten liegen im System-Schlüsselbund.
 
+Alternativ liest die App `CLOCKODO_API_USER` und `CLOCKODO_API_KEY` aus Umgebungsvariablen oder
+einer `.env` in dem Ordner, aus dem sie gestartet wird, oder neben dem AppImage. Sind beide Werte
+gesetzt, meldet sie sich damit automatisch an. Sie haben Vorrang vor dem Schlüsselbund.
+
 Sprache und eigene Farben je Kunde und Projekt stehen in `rust-o-clock.config.json` im selben
 Ordner wie das AppImage. Ist der Ordner nicht beschreibbar, liegt die Datei unter
 `~/.config/rust-o-clock/`. Den genutzten Pfad zeigen die Einstellungen.
@@ -46,4 +50,4 @@ docker compose --profile tools down --volumes   # alles wieder entfernen
 Weicht die eigene Benutzer-ID von 1000 ab: `env UID=$(id -u) GID=$(id -g) docker compose build app`.
 
 Der Container nutzt einen eigenen Schlüsselbund und hat keinen Zugriff auf den des Rechners.
-`live` erwartet eine `.env` mit `CLOCKODO_API_USER` und `CLOCKODO_API_KEY`.
+`docker compose up` meldet sich mit der `.env` an, falls vorhanden. `live` erwartet eine `.env` mit `CLOCKODO_API_USER` und `CLOCKODO_API_KEY`.

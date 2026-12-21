@@ -1,6 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import type { Entry, EntryChanges, MasterData, NewEntry, Session, Settings } from "../types";
 
+export const envUser = () => invoke<string | null>("env_user");
 export const restoreSession = () => invoke<Session | null>("restore_session");
 export const login = (user: string, key: string) => invoke<Session>("login", { user, key });
 export const logout = () => invoke<void>("logout");
