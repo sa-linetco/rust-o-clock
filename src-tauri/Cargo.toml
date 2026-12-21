@@ -1,0 +1,16 @@
+[package]
+name = "rust-o-clock"
+version = "0.1.0"
+description = "A native Clockodo client for Linux"
+edition = "2024"
+
+[lib]
+name = "rust_o_clock_lib"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-single-instance = "2"
+tracing-subscriber = { version = "0.3.24", features = ["env-filter"] }

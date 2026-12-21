@@ -1,0 +1,30 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        task: [test, e2e, build]
+    steps:
+      - uses: actions/checkout@v4
+      - run: mkdir -p node_modules && printf 'UID=%s\nGID=%s\n' "$(id -u)" "$(id -g)" > .env
+      - run: docker compose run --rm ${{ matrix.task }}
+      - uses: actions/upload-artifact@v4
+        if: always() && matrix.task != 'test'
+        with:
+          name: ${{ matrix.task }}
+          path: |
+            e2e/screenshots
+            dist-appimage
+          if-no-files-found: ignore

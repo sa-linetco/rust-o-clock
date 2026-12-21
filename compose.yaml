@@ -1,0 +1,83 @@
+name: rust-o-clock
+
+x-base: &base
+  build:
+    context: .
+    args:
+      UID: ${UID:-1000}
+      GID: ${GID:-1000}
+  image: rust-o-clock-dev
+  init: true
+  volumes:
+    - .:/app
+    # Clockodo-Zugangsdaten sind in den Containern nicht lesbar.
+    - /dev/null:/app/.env:ro
+    - node_modules:/app/node_modules
+    - cargo:/cache/cargo
+    - target:/cache/target
+    - home:/home/dev
+
+x-webkit: &webkit
+  GDK_BACKEND: x11
+  NO_AT_BRIDGE: "1"
+  # Rendern ohne GPU, damit der Container keinen Gerätezugriff braucht
+  WEBKIT_DISABLE_DMABUF_RENDERER: "1"
+  LIBGL_ALWAYS_SOFTWARE: "1"
+
+services:
+  # docker compose up: App mit Hot Reload, das Fenster erscheint auf dem Host-Desktop
+  app:
+    <<: *base
+    command: with-session sh -c "npm install && npm run tauri dev"
+    shm_size: 1gb
+    environment:
+      <<: *webkit
+      DISPLAY: ${DISPLAY:-:0}
+      LANG: ${LANG:-de_DE.UTF-8}
+      TZ: ${TZ:-Europe/Berlin}
+    volumes:
+      - .:/app
+      - /dev/null:/app/.env:ro
+      - node_modules:/app/node_modules
+      - cargo:/cache/cargo
+      - target:/cache/target
+      - home:/home/dev
+      - /tmp/.X11-unix:/tmp/.X11-unix:ro
+
+  # Typprüfung, Lints und Tests ohne Fenster
+  test:
+    <<: *base
+    profiles: [tools]
+    command: >
+      sh -c "npm install && npm run check && npm test && npm run build && cd src-tauri
+      && cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test"
+
+  # UI-Tests: echte App im virtuellen Bildschirm gegen einen Clockodo-Mock
+  e2e:
+    <<: *base
+    profiles: [tools]
+    command: sh -c "npm install && npm run build:e2e && with-session xvfb-run -a npm run test:e2e"
+    shm_size: 1gb
+    environment:
+      <<: *webkit
+      # Eigener Schlüsselbund je Lauf, getrennt von dem der Entwicklungsumgebung
+      XDG_DATA_HOME: /tmp/data
+
+  # AppImage nach ./dist-appimage
+  build:
+    <<: *base
+    profiles: [tools]
+    command: >
+      sh -c "npm install && npm run tauri build && mkdir -p dist-appimage
+      && cp /cache/target/release/bundle/appimage/*.AppImage dist-appimage/"
+
+  shell:
+    <<: *base
+    profiles: [tools]
+    command: bash
+
+volumes:
+  node_modules:
+  cargo:
+  target:
+  home:

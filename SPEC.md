@@ -1,0 +1,51 @@
+# rust-o-clock
+
+A native Clockodo client for Linux.
+
+Bereinigte Fassung von `project-definition.md` mit den seither getroffenen Entscheidungen.
+
+## Ziel
+
+Schlanke Linux-Desktop-Anwendung zur manuellen Erfassung, Bearbeitung und Verwaltung von
+Arbeitszeiten in Clockodo.
+
+## Technik
+
+Tauri 2, Rust (Edition 2024), Svelte 5, TypeScript, Tailwind CSS, shadcn-svelte, Vite, reqwest,
+serde, keyring, tracing. Tests mit Vitest, Cargo Test, wiremock und WebdriverIO über
+tauri-driver. Entwicklung und Build ausschließlich in Docker. Distribution als AppImage.
+
+## Funktionen
+
+**Anmeldung:** E-Mail-Adresse und API-Schlüssel über die Oberfläche, Prüfung beim Verbinden,
+Speicherung im System-Schlüsselbund, Abmelden über die Einstellungen.
+
+**Zeiterfassung:** Einträge anzeigen, erstellen, bearbeiten, duplizieren und löschen.
+Durchsuchbare Auswahl von Kunde, Projekt und Leistung. Vorschläge aus zuletzt verwendeten
+Tätigkeiten. Startzeit aus dem letzten Eintrag, Dauer aus Start und Ende (und umgekehrt).
+
+**Übersicht:** Tages- und Wochenansicht mit Summen, Navigation, Sprung zu heute, manuelles
+Aktualisieren.
+
+**Farben:** Clockodo kennt nur eine Farbe je Kunde. Die App bietet zusätzlich eigene Farben je
+Kombination aus Kunde und Projekt. Ohne eigene Farbe gilt die Kundenfarbe.
+
+**Lokale Konfiguration:** Farben und Sprache in `rust-o-clock.config.json` neben dem AppImage,
+ersatzweise im Konfigurationsordner des Benutzers.
+
+**Oberfläche:** responsiv, folgt dem hellen oder dunklen Systemmodus, per Tastatur bedienbar,
+Deutsch und Englisch, X11 und Wayland.
+
+**Verhalten:** Ein erneuter Start holt das vorhandene Fenster nach vorn. Schließen beendet die
+App. Daten werden beim Öffnen, bei Fokus nach längerer Pause, beim Wechsel des Zeitraums und nach
+Änderungen geladen.
+
+## Zurückgestellt
+
+- System-Tray samt Ausblenden beim Schließen
+- AUR-Paket
+
+## Nicht-Ziele
+
+Stoppuhr, Idle Detection, Erinnerungen, mehrere Profile, CLI, KDE-Plasmoid, Offline-Erfassung,
+Qt, Electron. Laufende Uhren und Pauschalen werden angezeigt, aber nicht bearbeitet.

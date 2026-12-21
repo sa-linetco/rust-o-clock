@@ -1,0 +1,10 @@
+.env
+.env.*
+node_modules/
+dist/
+dist-appimage/
+target/
+src-tauri/target/
+src-tauri/gen/
+*.log
+e2e/screenshots/
