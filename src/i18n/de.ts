@@ -20,6 +20,7 @@ export const de = {
   settings: "Einstellungen",
   newEntry: "Neuer Eintrag",
   weekTotal: "Woche gesamt",
+  oClock: "Uhr",
   running: "läuft",
   lumpsum: "Pauschale",
   notBillable: "nicht abrechenbar",
@@ -27,7 +28,6 @@ export const de = {
   edit: "Bearbeiten",
   duplicate: "Duplizieren",
   delete: "Löschen",
-  actions: "Aktionen",
   deleteTitle: "Eintrag löschen?",
   deleteHint: "Der Eintrag wird in Clockodo endgültig gelöscht.",
   // Formular

@@ -13,7 +13,8 @@
   import { type Day, formatDuration, formatTime, toDate, toDay } from "../services/time";
   import { app } from "../stores/app.svelte";
   import type { Entry } from "../types";
-  import EntryBlock, { type EntryActions } from "./EntryBlock.svelte";
+  import EntryBlock from "./EntryBlock.svelte";
+  import EntryDetails, { type EntryActions } from "./EntryDetails.svelte";
 
   let { oncreate, ...actions }: { oncreate: (span: Span) => void } & EntryActions =
     $props();
@@ -36,6 +37,21 @@
   let body: HTMLElement;
   let drag = $state.raw<Drag | null>(null);
   let suppressClick = false;
+
+  /** Offene Detailkarte. Sie verschwindet mit ihrem Eintrag, etwa beim Wochenwechsel. */
+  let details = $state.raw<{ id: number; anchor: HTMLElement; focus: boolean } | null>(null);
+  const detailsEntry = $derived(app.entries.find((e) => e.id === details?.id));
+
+  function open(event: MouseEvent, day: Day, entry: Entry) {
+    if (isControl(event)) return;
+    app.select(day, entry.id);
+    // Klicks per Tastatur haben keine Klickzahl.
+    details = {
+      id: entry.id,
+      anchor: event.currentTarget as HTMLElement,
+      focus: event.detail === 0,
+    };
+  }
 
   let now = $state(new Date());
   $effect(() => {
@@ -90,7 +106,7 @@
     drag = { kind, origin, entry, grabbed, x: event.clientX, y: event.clientY };
   }
 
-  /** Farbbalken und Menü reagieren selbst. */
+  /** Der Farbbalken reagiert selbst. */
   const isControl = (event: MouseEvent) =>
     (event.target as HTMLElement).closest("[data-no-drag]") !== null;
 
@@ -204,7 +220,9 @@
           </span>
         </button>
         {#each lumpsums(day) as entry (entry.id)}
-          <div class="mt-1 h-5"><EntryBlock {entry} {...actions} /></div>
+          <div class="mt-1 h-5" role="presentation" onclick={(event) => open(event, day, entry)}>
+            <EntryBlock {entry} />
+          </div>
         {/each}
       </div>
     {/each}
@@ -267,17 +285,15 @@
               : ''}"
             role="presentation"
             onpointerdown={(event) => beginMove(event, day, block)}
-            onclick={(event) => !isControl(event) && app.select(day, block.entry.id)}
-            ondblclick={(event) =>
-              !isControl(event) && isEditable(block.entry) && actions.onedit(block.entry)}
+            onclick={(event) => open(event, day, block.entry)}
             style:top={top(block.start)}
             style:height={height(block)}
             style:left="{(block.lane / block.lanes) * 100}%"
             style:width="{100 / block.lanes}%"
           >
-            <EntryBlock entry={block.entry} {...actions} />
+            <EntryBlock entry={block.entry} />
             {#if canDrag(block)}
-              <div data-edge="start" class="absolute top-0 right-6 left-2 h-1 cursor-ns-resize"></div>
+              <div data-edge="start" class="absolute top-0 right-0 left-2 h-1 cursor-ns-resize"></div>
               <div data-edge="end" class="absolute right-0 bottom-0 left-2 h-1.5 cursor-ns-resize"></div>
             {/if}
           </div>
@@ -312,3 +328,15 @@
     {/each}
   </div>
 </div>
+
+{#if details && detailsEntry}
+  {#key details}
+    <EntryDetails
+      entry={detailsEntry}
+      anchor={details.anchor}
+      focus={details.focus}
+      onclose={() => (details = null)}
+      {...actions}
+    />
+  {/key}
+{/if}

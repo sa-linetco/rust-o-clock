@@ -50,7 +50,7 @@ async function portOpen(port: number) {
 const button = (label: string) =>
   app.$(`//button[normalize-space()="${label}" or @aria-label="${label}"]`);
 const rows = () => app.$$('[data-testid="entry"]');
-const rowWith = (text: string) => app.$(`//*[@data-testid="entry"][contains(., "${text}")]`);
+const rowWith = (text: string) => app.$(`//*[@data-testid="entry"][.//*[contains(@title, "${text}")]]`);
 /** Direkt vom X-Server, weil der WebKit-Treiber bei ruhender Seite hängen bleiben kann. */
 const screenshot = (name: string) =>
   execFileSync("import", ["-window", "rust-o-clock", `${SCREENSHOTS}/${name}.png`]);
@@ -67,8 +67,8 @@ async function pick(id: string, search: string) {
 }
 
 async function menu(text: string, item: string) {
-  await rowWith(text).$('button[aria-label="Aktionen"]').click();
-  const entry = app.$(`//*[@role="menuitem"][normalize-space()="${item}"]`);
+  await rowWith(text).$("button[aria-pressed]").click();
+  const entry = app.$(`[data-testid="details"] button[aria-label="${item}"]`);
   await entry.waitForDisplayed();
   await entry.click();
 }
@@ -282,17 +282,21 @@ test("legt per Doppelklick ins Raster einen Eintrag zur passenden Zeit an", asyn
 /** Ein Werktag derselben Woche, der nicht heute ist */
 const otherDay = weekOf(today, true).slice(0, 5).find((day) => day !== today)!;
 
-test("wählt per Klick aus und bearbeitet per Doppelklick", async () => {
+test("zeigt per Klick eine Detailkarte und lässt den Eintrag ausgewählt", async () => {
   await clickAt(today, 9);
-  const selected = rowWith("Startseite gebaut").$('button[aria-pressed="true"]');
-  await selected.waitForExist();
-  expect(await app.$("[role=dialog]").isExisting()).toBe(false);
+  const details = app.$('[data-testid="details"]');
+  await details.waitForDisplayed();
+  const text = await details.getText();
+  for (const part of ["Alpha GmbH", "Webseite", "Entwicklung", "Startseite gebaut", "2:00 h"])
+    expect(text).toContain(part);
+  expect(text).toContain("08:00 – 10:00 Uhr");
+  await app.pause(200);
   screenshot("auswahl");
-  await clickAt(today, 9, 2);
-  await app.$("#text").waitForDisplayed();
-  expect(await app.$("#text").getValue()).toBe("Startseite gebaut");
-  await app.keys(Key.Escape);
-  await dialogClosed();
+
+  // Ein Klick daneben schließt nur die Karte und wählt die Spalte.
+  await clickAt(otherDay, 14);
+  await details.waitForExist({ reverse: true });
+  expect(await app.$("[role=dialog]").isExisting()).toBe(false);
 });
 
 test("kopiert und verschiebt mit Strg+C, Strg+X und Strg+V in die gewählte Spalte", async () => {
