@@ -52,12 +52,38 @@ export function normalizeHex(input: string): string | null {
   return null;
 }
 
-/** Schwarz oder Weiß, je nachdem was auf der Farbe besser lesbar ist (Kontrast nach WCAG) */
-export function textColorOn(hex: string): string {
-  const [r, g, b] = [1, 3, 5].map((i) => {
-    const value = parseInt(hex.slice(i, i + 2), 16) / 255;
+const channels = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+
+/** Relative Helligkeit nach WCAG */
+function luminance(hex: string): number {
+  const [r, g, b] = channels(hex).map((channel) => {
+    const value = channel / 255;
     return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
   });
-  const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-  return (luminance + 0.05) / 0.05 > 1.05 / (luminance + 0.05) ? "#000000" : "#ffffff";
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+function contrast(a: string, b: string): number {
+  const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (light + 0.05) / (dark + 0.05);
+}
+
+/** Schwarz oder Weiß, je nachdem was auf der Farbe besser lesbar ist */
+export function textColorOn(hex: string): string {
+  return contrast(hex, "#000000") > contrast(hex, "#ffffff") ? "#000000" : "#ffffff";
+}
+
+/** Darunter verschwimmt ein Farbbalken mit dem Hintergrund. Alle Vorgaben liegen darüber. */
+const MIN_CONTRAST = 1.8;
+
+/** Hellt fast schwarze Farben im Dark Mode auf und dunkelt fast weiße im Light Mode ab. */
+export function visibleOn(hex: string, dark: boolean): string {
+  const background = dark ? "#0a0a0a" : "#ffffff";
+  const target = dark ? 255 : 0;
+  let result = hex;
+  for (let share = 0.05; contrast(result, background) < MIN_CONTRAST; share += 0.05) {
+    const mixed = channels(hex).map((c) => Math.round(c + (target - c) * share));
+    result = `#${mixed.map((c) => c.toString(16).padStart(2, "0")).join("")}`;
+  }
+  return result;
 }

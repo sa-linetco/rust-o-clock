@@ -45,7 +45,7 @@
   function initial() {
     const source = entry && toForm(entry);
     if (source && mode === "edit") return source;
-    const day = slot?.day ?? source?.day ?? app.day;
+    const day = slot?.day ?? source?.day ?? app.defaultDay;
     const [start, now] = slot
       ? [slot.start, slot.end % 1440]
       : suggestTimes(day, app.entriesByDay.get(day) ?? [], new Date());

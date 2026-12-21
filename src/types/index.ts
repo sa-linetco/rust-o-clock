@@ -90,6 +90,7 @@ export interface Favorite extends ActivityRef {
 
 export interface Settings {
   language: "de" | "en" | null;
+  theme: "light" | "dark" | null;
   show_weekend: boolean;
   /** Volle Stunden */
   day_start: number;

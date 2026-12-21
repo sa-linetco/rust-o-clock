@@ -1,7 +1,7 @@
 import { de } from "../i18n/de";
 import { en } from "../i18n/en";
 import * as backend from "../services/backend";
-import { customerColor, findRule, withoutRule, withRule } from "../services/colors";
+import { customerColor, findRule, visibleOn, withoutRule, withRule } from "../services/colors";
 import type { Span } from "../services/calendar";
 import { byStart, entryDay, isEditable, toChanges, toForm, toNewEntry } from "../services/entries";
 import { addDays, type Day, toDay, toUtc, weekOf } from "../services/time";
@@ -43,6 +43,7 @@ class AppStore {
   master = $state.raw<MasterData>({ customers: [], projects: [], services: [] });
   settings = $state.raw<Settings>({
     language: null,
+    theme: null,
     show_weekend: false,
     day_start: 6,
     day_end: 16,
@@ -55,8 +56,12 @@ class AppStore {
   error = $state<string | null>(null);
   loading = $state(false);
 
-  /** Ausgewählte Tagesspalte, sie bestimmt auch die angezeigte Woche */
+  systemDark = $state(false);
+
+  /** Ein Tag der angezeigten Woche */
   day = $state<Day>(toDay(new Date()));
+  /** Ausgewählte Tagesspalte */
+  selectedDay = $state<Day | null>(null);
   selectedId = $state<number | null>(null);
   /** Kopierter oder ausgeschnittener Eintrag. Ausschneiden verschiebt erst beim Einfügen. */
   clipboard = $state.raw<{ entry: Entry; cut: boolean } | null>(null);
@@ -68,6 +73,7 @@ class AppStore {
   language = $derived(
     this.settings.language ?? (navigator.language.toLowerCase().startsWith("de") ? "de" : "en"),
   );
+  dark = $derived(this.settings.theme ? this.settings.theme === "dark" : this.systemDark);
   t = $derived(this.language === "de" ? de : en);
   week = $derived(weekOf(this.day, this.session?.user.weekstart_monday ?? true));
   entriesByDay = $derived.by(() => {
@@ -202,12 +208,14 @@ class AppStore {
   async goTo(day: Day) {
     const sameWeek = this.week.includes(day);
     this.day = day;
+    if (this.selectedDay && !this.week.includes(this.selectedDay)) this.selectedDay = null;
     if (sameWeek) return;
     this.entries = [];
     await this.loadWeek();
   }
 
   step(direction: 1 | -1) {
+    if (this.selectedDay) this.selectedDay = addDays(this.selectedDay, direction * 7);
     return this.goTo(addDays(this.day, direction * 7));
   }
 
@@ -231,8 +239,14 @@ class AppStore {
     }
   }
 
-  select(day: Day, id: number | null = null) {
-    this.day = day;
+  /** Tag für neue Einträge, wenn keiner angeklickt wurde */
+  get defaultDay(): Day {
+    const today = toDay(new Date());
+    return this.selectedDay ?? (this.week.includes(today) ? today : this.week[0]);
+  }
+
+  select(day: Day | null, id: number | null = null) {
+    this.selectedDay = day;
     this.selectedId = id;
   }
 
@@ -243,8 +257,8 @@ class AppStore {
   }
 
   /** Fügt zur ursprünglichen Uhrzeit ein, ohne Angabe in die ausgewählte Tagesspalte. */
-  async paste(day: Day = this.day) {
-    if (!this.clipboard || this.#pasting) return;
+  async paste(day: Day | null = this.selectedDay) {
+    if (!day || !this.clipboard || this.#pasting) return;
     const { entry, cut } = this.clipboard;
     const form = { ...toForm(entry), day };
     if (cut && Object.keys(toChanges(entry, form)).length === 0) {
@@ -284,7 +298,12 @@ class AppStore {
     return id === null ? null : (this.master.projects.find((p) => p.id === id)?.name ?? "");
   }
 
+  /** Anzeigefarbe. Die gespeicherte liefert `storedColor`. */
   color(customerId: number, projectId: number | null): string {
+    return visibleOn(this.storedColor(customerId, projectId), this.dark);
+  }
+
+  storedColor(customerId: number, projectId: number | null): string {
     return (
       findRule(this.settings.colors, customerId, projectId)?.color ??
       customerColor(this.#customers.get(customerId))

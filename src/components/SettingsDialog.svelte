@@ -19,6 +19,12 @@
     ["en", "English"],
   ]);
 
+  const themes = $derived<[Settings["theme"], string][]>([
+    [null, app.t.systemTheme],
+    ["light", app.t.light],
+    ["dark", app.t.dark],
+  ]);
+
   const tabs = $derived([
     ["general", app.t.general],
     ["activities", app.t.activities],
@@ -70,6 +76,20 @@
             variant={app.settings.language === value ? "secondary" : "ghost"}
             aria-pressed={app.settings.language === value}
             onclick={() => app.changeSettings({ language: value })}>{label}</Button
+          >
+        {/each}
+      </div>
+    </section>
+
+    <section class="flex flex-wrap items-center justify-between gap-2">
+      <h3 class="font-medium">{app.t.theme}</h3>
+      <div class="flex gap-1" role="group" aria-label={app.t.theme}>
+        {#each themes as [value, label] (label)}
+          <Button
+            size="sm"
+            variant={app.settings.theme === value ? "secondary" : "ghost"}
+            aria-pressed={app.settings.theme === value}
+            onclick={() => app.changeSettings({ theme: value })}>{label}</Button
           >
         {/each}
       </div>

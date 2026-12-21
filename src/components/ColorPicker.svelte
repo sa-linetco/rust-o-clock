@@ -24,7 +24,7 @@
   let open = $state(false);
   let hex = $state("");
 
-  const color = $derived(app.color(customerId, projectId));
+  const color = $derived(app.storedColor(customerId, projectId));
   const custom = $derived(findRule(app.settings.colors, customerId, projectId) !== undefined);
 
   function choose(value: string | null) {
@@ -42,7 +42,7 @@
 
 <Popover.Root bind:open onOpenChange={(isOpen) => isOpen && (hex = color)}>
   <Popover.Trigger data-no-drag class={className} aria-label="{app.t.changeColor}: {label}" title={app.t.changeColor}>
-    {@render children(color)}
+    {@render children(app.color(customerId, projectId))}
   </Popover.Trigger>
   <Popover.Content class="w-60" align="start">
     <p class="truncate text-sm font-medium">{label}</p>

@@ -1,5 +1,13 @@
 import { expect, test } from "vitest";
-import { findRule, normalizeHex, textColorOn, withoutRule, withRule } from "./colors";
+import {
+  findRule,
+  normalizeHex,
+  PRESETS,
+  textColorOn,
+  visibleOn,
+  withoutRule,
+  withRule,
+} from "./colors";
 
 const rule = (project_id: number | null, color: string) => ({
   customer_id: 1,
@@ -28,4 +36,15 @@ test("prüft Farbeingaben", () => {
 test("wählt lesbare Schrift auf hellen und dunklen Farben", () => {
   expect(textColorOn("#f2b417")).toBe("#000000");
   expect(textColorOn("#123456")).toBe("#ffffff");
+});
+
+test("passt nur Farben an, die sonst im Hintergrund verschwinden", () => {
+  for (const preset of PRESETS) {
+    expect(visibleOn(preset, true)).toBe(preset);
+    expect(visibleOn(preset, false)).toBe(preset);
+  }
+  expect(visibleOn("#000000", true)).not.toBe("#000000");
+  expect(visibleOn("#000000", false)).toBe("#000000");
+  expect(visibleOn("#ffffff", false)).not.toBe("#ffffff");
+  expect(visibleOn("#ffffff", true)).toBe("#ffffff");
 });

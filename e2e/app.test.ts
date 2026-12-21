@@ -459,6 +459,13 @@ test("kopiert und verschiebt mit Strg+C, Strg+X und Strg+V in die Spalte unter d
   expect(matching()).toHaveLength(2);
   expect(copy.time_since).toBe(toUtc(today, 480));
 
+  // Esc hebt auch die Auswahl der Tagesspalte auf.
+  const header = app.$(`[data-testid="day-${otherDay}"] button`);
+  await header.click();
+  expect(await header.getAttribute("aria-pressed")).toBe("true");
+  await app.keys(Key.Escape);
+  expect(await header.getAttribute("aria-pressed")).toBe("false");
+
   mock.entries = mock.entries.filter((e) => e !== copy);
   await app.keys("r");
   await app.waitUntil(async () => (await blocks(today)) === 2);
@@ -520,7 +527,7 @@ test("stellt Zeitraum, Wochenende und Sprache um", async () => {
   await button("English").click();
   await button("Close").click();
   await dialogClosed();
-  expect(await button("New entry").isDisplayed()).toBe(true);
+  expect(await button("Today").isDisplayed()).toBe(true);
   expect(await columns()).toBe(7);
   expect(await hours()).toEqual(["07:00", "20:00"]);
   expect(JSON.parse(readFileSync(configFile, "utf8"))).toMatchObject({
@@ -529,6 +536,26 @@ test("stellt Zeitraum, Wochenende und Sprache um", async () => {
     day_start: 7,
     day_end: 20,
   });
+});
+
+test("wechselt zwischen heller und dunkler Darstellung", async () => {
+  const isDark = () => app.execute(() => document.documentElement.classList.contains("dark"));
+  await button("Settings").click();
+  await button("Dark").click();
+  expect(await isDark()).toBe(true);
+  await app.keys(Key.Escape);
+  await dialogClosed();
+  // Das fast schwarze Blau wird nur in der Anzeige aufgehellt.
+  const bar = rowWith("Startseite gebaut").$('button[aria-label^="Change color"] span');
+  expect((await bar.getCSSProperty("background-color")).parsed.hex).not.toBe("#123456");
+  expect(readFileSync(configFile, "utf8")).toContain("#123456");
+  await app.pause(200);
+  screenshot("dunkel");
+  await button("Settings").click();
+  await button("Light").click();
+  expect(await isDark()).toBe(false);
+  await app.keys(Key.Escape);
+  await dialogClosed();
 });
 
 test("passt sich schmalen Fenstern an", async () => {
@@ -544,7 +571,7 @@ test("behält Anmeldung und Einstellungen nach einem Neustart", async () => {
   await app.deleteSession();
   await startApp();
   await rowWith("Startseite gebaut").waitForDisplayed();
-  expect(await button("New entry").isDisplayed()).toBe(true);
+  expect(await button("Today").isDisplayed()).toBe(true);
   const bar = rowWith("Startseite gebaut").$('button[aria-label^="Change color"] span');
   expect((await bar.getCSSProperty("background-color")).parsed.hex).toBe("#123456");
   expect(existsSync(configFile)).toBe(true);

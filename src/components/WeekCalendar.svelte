@@ -22,6 +22,8 @@
   /** Ab so vielen Pixeln ist es ein Ziehen und kein Klick mehr. */
   const DRAG_THRESHOLD = 4;
 
+  const TODAY = "bg-foreground/5 dark:bg-foreground/10";
+
   interface Drag {
     kind: DragKind;
     entry?: Entry;
@@ -85,12 +87,6 @@
   const length = $derived((range[1] - range[0]) * 60);
   const lines = $derived(Array.from({ length: length / STEP + 1 }, (_, i) => first + i * STEP));
   const columns = $derived(`3.25rem repeat(${days.length}, minmax(5.5rem, 1fr))`);
-
-  /** Heute im Rot der Uhrzeitlinie, die ausgewählte Spalte in Grau */
-  function tint(day: Day) {
-    if (day === today) return day === app.day ? "bg-red-500/5" : "bg-red-500/3";
-    return day === app.day ? "bg-foreground/4" : "";
-  }
 
   const top = (minutes: number) => `${((minutes - first) / length) * 100}%`;
 
@@ -232,7 +228,9 @@
     {#each days as day (day)}
       {const entries = $derived(app.entriesByDay.get(day) ?? [])}
       <div
-        class="min-w-0 border-l px-2 py-1.5 {tint(day)}"
+        class="min-w-0 border-l px-2 py-1.5 {day === today ? TODAY : ''} {day === app.selectedDay
+          ? 'inset-shadow-[0_-3px_0_var(--foreground)]'
+          : ''}"
         data-day={day}
         data-testid="day-{day}"
         data-today={day === today}
@@ -240,14 +238,14 @@
       >
         <button
           class="focus-visible:ring-ring/50 flex w-full items-baseline justify-between gap-1 rounded-sm outline-none focus-visible:ring-3"
-          aria-pressed={day === app.day}
+          aria-pressed={day === app.selectedDay}
           onclick={() => app.select(day)}
         >
           <span class="truncate text-sm {day === today ? 'font-semibold' : ''}">
             {weekday.format(toDate(day))}
             <span
               class={day === today
-                ? "ml-0.5 inline-block rounded-full bg-red-600 px-1.5 text-white"
+                ? "font-bold text-red-600 dark:text-red-400"
                 : ""}>{toDate(day).getDate()}</span
             >
           </span>
@@ -299,7 +297,7 @@
 
     {#each days as day (day)}
       <div
-        class="relative min-w-0 border-l {tint(day)}"
+        class="relative min-w-0 border-l {day === today ? TODAY : ''}"
         data-day={day}
         data-testid="column-{day}"
       >

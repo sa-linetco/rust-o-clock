@@ -11,6 +11,12 @@
   $effect(() => {
     document.documentElement.lang = app.language;
   });
+
+  $effect.pre(() => {
+    document.documentElement.classList.toggle("dark", app.dark);
+    // Auch Auswahlfelder und Scrollbalken
+    document.documentElement.style.colorScheme = app.dark ? "dark" : "light";
+  });
 </script>
 
 <svelte:window onfocus={() => app.refreshIfStale()} />

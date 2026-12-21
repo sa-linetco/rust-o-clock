@@ -6,6 +6,7 @@ import App from "./App.svelte";
 const settings = {
   settings: {
     language: "de",
+    theme: null,
     show_weekend: false,
     day_start: 6,
     day_end: 16,

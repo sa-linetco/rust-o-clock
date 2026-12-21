@@ -33,7 +33,7 @@ des Zeitraums sind immer sichtbar. Einträge lassen sich im 15-Minuten-Raster au
 und an den Kanten verlängern oder verkürzen. Ein Klick wählt einen Eintrag
 aus und zeigt daneben eine Detailkarte mit den Aktionen.
 Kopieren, Ausschneiden und Einfügen per Tastatur, Ziel ist die
-Tagesspalte unter der Maus, sonst die gewählte.
+Tagesspalte unter der Maus, sonst die gewählte. `Esc` hebt die Auswahl auf.
 
 **Farben:** Clockodo kennt nur eine Farbe je Kunde. Die App bietet zusätzlich eigene Farben je
 Kombination aus Kunde und Projekt. Ohne eigene Farbe gilt die Kundenfarbe.
@@ -50,7 +50,7 @@ Leistung eintragen. Beschriftung und Reihenfolge sind einstellbar.
 **Lokale Konfiguration:** Farben, Favoriten, Sichtbarkeit, Wochenansicht und Sprache in `rust-o-clock.config.json` neben dem AppImage,
 ersatzweise im Konfigurationsordner des Benutzers.
 
-**Oberfläche:** responsiv, folgt dem hellen oder dunklen Systemmodus, per Tastatur bedienbar,
+**Oberfläche:** responsiv, hell, dunkel oder wie das System, per Tastatur bedienbar,
 Deutsch und Englisch, X11 und Wayland.
 
 **Verhalten:** Ein erneuter Start holt das vorhandene Fenster nach vorn. Schließen beendet die

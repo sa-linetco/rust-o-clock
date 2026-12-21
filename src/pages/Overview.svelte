@@ -1,7 +1,6 @@
 <script lang="ts">
   import ChevronLeft from "@lucide/svelte/icons/chevron-left";
   import ChevronRight from "@lucide/svelte/icons/chevron-right";
-  import PlusIcon from "@lucide/svelte/icons/plus";
   import RefreshIcon from "@lucide/svelte/icons/refresh-cw";
   import SettingsIcon from "@lucide/svelte/icons/settings";
   import * as AlertDialog from "$lib/components/ui/alert-dialog";
@@ -67,7 +66,7 @@
       Escape: () => {
         // Nimmt das Ausschneiden zurück. Kopiertes bleibt, Esc schließt oft nur die Detailkarte.
         if (app.clipboard?.cut) app.clipboard = null;
-        app.selectedId = null;
+        app.select(null);
       },
     };
     const action = actions[event.key];
@@ -131,9 +130,6 @@
       title={app.t.settings}
       onclick={() => (settingsOpen = true)}><SettingsIcon /></Button
     >
-    <Button class="ml-1" title="N" onclick={() => (editing = { mode: "new" })}>
-      <PlusIcon />{app.t.newEntry}
-    </Button>
   </div>
 </header>
 

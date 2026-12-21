@@ -53,6 +53,8 @@ pub struct Favorite {
 pub struct Settings {
     /// "de", "en" oder null für die Systemsprache
     pub language: Option<String>,
+    /// "light", "dark" oder null für die Systemeinstellung
+    pub theme: Option<String>,
     /// Samstag und Sonntag auch ohne Buchungen zeigen
     pub show_weekend: bool,
     /// Sichtbarer Zeitraum der Woche in vollen Stunden
@@ -68,6 +70,7 @@ impl Default for Settings {
     fn default() -> Self {
         Self {
             language: None,
+            theme: None,
             show_weekend: false,
             day_start: 6,
             day_end: 16,
@@ -148,6 +151,7 @@ mod tests {
     fn example() -> Settings {
         Settings {
             language: Some("de".into()),
+            theme: Some("dark".into()),
             show_weekend: true,
             day_start: 7,
             day_end: 19,
