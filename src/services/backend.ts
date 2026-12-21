@@ -1,5 +1,15 @@
 import { invoke } from "@tauri-apps/api/core";
-import type { Entry, EntryChanges, MasterData, NewEntry, Session, Settings } from "../types";
+import type {
+  Absence,
+  AbsenceInput,
+  Entry,
+  EntryChanges,
+  MasterData,
+  NewEntry,
+  Session,
+  Settings,
+  WorkSchedule,
+} from "../types";
 
 export const envUser = () => invoke<string | null>("env_user");
 export const restoreSession = () => invoke<Session | null>("restore_session");
@@ -12,5 +22,13 @@ export const createEntry = (entry: NewEntry) => invoke<Entry>("create_entry", { 
 export const updateEntry = (id: number, changes: EntryChanges) =>
   invoke<Entry>("update_entry", { id, changes });
 export const deleteEntry = (id: number) => invoke<void>("delete_entry", { id });
+export const listAbsences = () => invoke<Absence[]>("list_absences");
+export const createAbsence = (absence: AbsenceInput) =>
+  invoke<Absence>("create_absence", { absence });
+export const updateAbsence = (id: number, absence: AbsenceInput) =>
+  invoke<Absence>("update_absence", { id, absence });
+export const removeAbsence = (id: number) => invoke<void>("remove_absence", { id });
+export const loadWorkSchedule = (year: number) =>
+  invoke<WorkSchedule>("load_work_schedule", { year });
 export const loadSettings = () => invoke<{ settings: Settings; path: string }>("load_settings");
 export const saveSettings = (settings: Settings) => invoke<void>("save_settings", { settings });

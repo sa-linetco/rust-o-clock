@@ -103,6 +103,49 @@ export interface Settings {
 }
 
 export interface BackendError {
-  kind: "not_logged_in" | "unauthorized" | "network" | "api" | "keyring" | "settings";
+  kind: "not_logged_in" | "unauthorized" | "network" | "api" | "absence_collision" | "keyring" | "settings";
   message: string;
+}
+
+export interface Absence {
+  id: number;
+  /** Arten nach Clockodo, siehe `absenceTypes` in den Übersetzungen */
+  type: number;
+  date_since: string;
+  date_until: string;
+  /** 0 beantragt, 1 genehmigt, 2 abgelehnt, 3 und 4 zurückgezogen */
+  status: number;
+  note: string | null;
+  sick_note: boolean | null;
+  is_half_day: boolean;
+  count_hours: number | null;
+  manageable: boolean;
+}
+
+export interface AbsenceInput {
+  type: number;
+  date_since: string;
+  date_until: string;
+  note: string | null;
+  sick_note?: boolean;
+  count_hours?: number;
+}
+
+type Weekday =
+  | "monday"
+  | "tuesday"
+  | "wednesday"
+  | "thursday"
+  | "friday"
+  | "saturday"
+  | "sunday";
+
+export type TargetHours = Record<Weekday, number | null> & {
+  date_since: string;
+  date_until: string | null;
+};
+
+export interface WorkSchedule {
+  target_hours: TargetHours[];
+  holidays: { evaluated_date: string; half_day: boolean }[];
 }

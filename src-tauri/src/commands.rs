@@ -7,7 +7,10 @@ use crate::{
     api::{Client, DEFAULT_URL},
     credentials::{self, Credentials},
     error::{Error, Result},
-    models::{Customer, Entry, EntryChanges, NewEntry, Project, Service, User},
+    models::{
+        Absence, AbsenceInput, Customer, Entry, EntryChanges, Holiday, NewEntry, Project, Service,
+        TargetHours, User,
+    },
     settings::{self, Settings},
 };
 
@@ -40,6 +43,12 @@ pub struct MasterData {
     customers: Vec<Customer>,
     projects: Vec<Project>,
     services: Vec<Service>,
+}
+
+#[derive(Serialize)]
+pub struct WorkSchedule {
+    target_hours: Vec<TargetHours>,
+    holidays: Vec<Holiday>,
 }
 
 #[derive(Serialize)]
@@ -170,6 +179,45 @@ pub async fn update_entry(
 #[tauri::command]
 pub async fn delete_entry(state: State<'_, AppState>, id: i64) -> Result<()> {
     state.session()?.client.delete_entry(id).await
+}
+
+#[tauri::command]
+pub async fn list_absences(state: State<'_, AppState>) -> Result<Vec<Absence>> {
+    let session = state.session()?;
+    session.client.absences(session.user.id).await
+}
+
+#[tauri::command]
+pub async fn create_absence(state: State<'_, AppState>, absence: AbsenceInput) -> Result<Absence> {
+    state.session()?.client.create_absence(&absence).await
+}
+
+#[tauri::command]
+pub async fn update_absence(
+    state: State<'_, AppState>,
+    id: i64,
+    absence: AbsenceInput,
+) -> Result<Absence> {
+    state.session()?.client.update_absence(id, &absence).await
+}
+
+#[tauri::command]
+pub async fn remove_absence(state: State<'_, AppState>, id: i64) -> Result<()> {
+    state.session()?.client.remove_absence(id).await
+}
+
+/// Sollstunden und Feiertage eines Jahres
+#[tauri::command]
+pub async fn load_work_schedule(state: State<'_, AppState>, year: i32) -> Result<WorkSchedule> {
+    let session = state.session()?;
+    let (target_hours, holidays) = tokio::try_join!(
+        session.client.target_hours(session.user.id),
+        session.client.holidays(session.user.id, year)
+    )?;
+    Ok(WorkSchedule {
+        target_hours,
+        holidays,
+    })
 }
 
 #[tauri::command]

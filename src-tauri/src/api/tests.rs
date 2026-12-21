@@ -117,15 +117,127 @@ async fn reports_errors() {
     assert!(matches!(offline.me().await, Err(Error::Network(_))));
 }
 
-/// Gegen das echte Testkonto: `docker compose run --rm live`
+fn absence(id: i64, status: i64) -> Value {
+    json!({
+        "id": id, "type": 1, "date_since": "2027-06-09", "date_until": "2027-06-10",
+        "status": status, "note": null, "sick_note": null, "is_half_day": false,
+        "count_hours": null
+    })
+}
+
+#[tokio::test]
+async fn marks_absences_the_user_may_manage() {
+    let (server, client) = setup().await;
+    for (scope, ids) in [
+        ("viewableAbsences", vec![1, 2]),
+        ("manageableAbsences", vec![2]),
+    ] {
+        let data: Vec<_> = ids.into_iter().map(|id| absence(id, 1)).collect();
+        Mock::given(path("/v4/absences"))
+            .and(query_param("scope", scope))
+            .and(query_param("filter[users_id]", "7"))
+            .respond_with(ResponseTemplate::new(200).set_body_json(json!({"data": data})))
+            .mount(&server)
+            .await;
+    }
+    let absences = client.absences(7).await.unwrap();
+    assert_eq!(
+        absences.iter().map(|a| a.manageable).collect::<Vec<_>>(),
+        [false, true]
+    );
+}
+
+#[tokio::test]
+async fn withdraws_a_request_even_if_deleting_is_forbidden() {
+    let (server, client) = setup().await;
+    let url = "/v4/absences/5";
+    Mock::given(method("GET"))
+        .and(path(url))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({"data": absence(5, 0)})))
+        .mount(&server)
+        .await;
+    Mock::given(method("PUT"))
+        .and(path(url))
+        .and(body_json(json!({"status": 4})))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({"data": absence(5, 4)})))
+        .expect(1)
+        .mount(&server)
+        .await;
+    Mock::given(method("DELETE"))
+        .and(path(url))
+        .respond_with(ResponseTemplate::new(403))
+        .expect(1)
+        .mount(&server)
+        .await;
+    client.remove_absence(5).await.unwrap();
+}
+
+#[tokio::test]
+async fn recognizes_overlapping_absences() {
+    let (server, client) = setup().await;
+    Mock::given(path("/v4/absences"))
+        .respond_with(ResponseTemplate::new(422).set_body_json(
+            json!({"errors": [{"type": "AbsenceCollision", "message": "There are other"}]}),
+        ))
+        .mount(&server)
+        .await;
+    let result = client.create_absence(&absence_input(1, None)).await;
+    assert!(matches!(result, Err(Error::AbsenceCollision)));
+}
+
+fn absence_input(kind: i64, count_hours: Option<f64>) -> AbsenceInput {
+    AbsenceInput {
+        kind,
+        date_since: "2027-06-17".into(),
+        date_until: "2027-06-18".into(),
+        note: None,
+        sick_note: (kind == 4).then_some(false),
+        count_hours,
+    }
+}
+
+/// Gegen das echte Testkonto, wie `live_entry_lifecycle`
 #[tokio::test]
 #[ignore = "braucht Zugangsdaten und schreibt in das Konto"]
-async fn live_entry_lifecycle() {
+async fn live_absence_lifecycle() {
+    let client = live_client();
+    let me = client.me().await.unwrap();
+    client.target_hours(me.id).await.unwrap();
+    client.holidays(me.id, 2027).await.unwrap();
+    for input in [
+        absence_input(1, None),
+        absence_input(3, Some(16.0)),
+        absence_input(4, None),
+    ] {
+        let created = client.create_absence(&input).await.unwrap();
+        let mut changed = input.clone();
+        changed.date_until = "2027-06-17".into();
+        changed.sick_note = input.sick_note.map(|_| true);
+        let updated = client.update_absence(created.id, &changed).await;
+        let listed = client.absences(me.id).await;
+        client.remove_absence(created.id).await.unwrap();
+        let updated = updated.unwrap();
+        assert_eq!(updated.date_until, "2027-06-17");
+        assert_eq!(updated.sick_note, changed.sick_note);
+        assert!(listed.unwrap().iter().any(|a| a.id == created.id));
+        let left = client.absences(me.id).await.unwrap();
+        assert!(left.iter().all(|a| a.id != created.id));
+    }
+}
+
+fn live_client() -> Client {
     let credentials = Credentials {
         user: std::env::var("CLOCKODO_API_USER").unwrap(),
         key: std::env::var("CLOCKODO_API_KEY").unwrap(),
     };
-    let client = Client::new(DEFAULT_URL, credentials).unwrap();
+    Client::new(DEFAULT_URL, credentials).unwrap()
+}
+
+/// Gegen das echte Testkonto: `docker compose run --rm live`
+#[tokio::test]
+#[ignore = "braucht Zugangsdaten und schreibt in das Konto"]
+async fn live_entry_lifecycle() {
+    let client = live_client();
     let (me, customers, services) = (
         client.me().await.unwrap(),
         client.customers().await.unwrap(),

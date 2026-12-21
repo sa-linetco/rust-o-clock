@@ -106,3 +106,56 @@ pub struct EntryChanges {
 fn present<'de, D: Deserializer<'de>>(d: D) -> Result<Option<Option<i64>>, D::Error> {
     Option::<i64>::deserialize(d).map(Some)
 }
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Absence {
+    pub id: i64,
+    #[serde(rename = "type")]
+    pub kind: i64,
+    pub date_since: String,
+    pub date_until: String,
+    pub status: i64,
+    pub note: Option<String>,
+    pub sick_note: Option<bool>,
+    pub is_half_day: bool,
+    pub count_hours: Option<f64>,
+    /// Darf der angemeldete Benutzer sie auch nach der Genehmigung ändern?
+    #[serde(default)]
+    pub manageable: bool,
+}
+
+/// Den Status setzt Clockodo: je nach Rechten beantragt oder gleich genehmigt.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct AbsenceInput {
+    #[serde(rename = "type")]
+    pub kind: i64,
+    pub date_since: String,
+    pub date_until: String,
+    pub note: Option<String>,
+    /// Nur bei Krankheit
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub sick_note: Option<bool>,
+    /// Nur bei Überstundenabbau, dort Pflicht: Stunden im ganzen Zeitraum
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub count_hours: Option<f64>,
+}
+
+/// Sollstunden je Wochentag. Bei monatlichem Soll fehlen die Tageswerte.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct TargetHours {
+    pub date_since: String,
+    pub date_until: Option<String>,
+    pub monday: Option<f64>,
+    pub tuesday: Option<f64>,
+    pub wednesday: Option<f64>,
+    pub thursday: Option<f64>,
+    pub friday: Option<f64>,
+    pub saturday: Option<f64>,
+    pub sunday: Option<f64>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Holiday {
+    pub evaluated_date: String,
+    pub half_day: bool,
+}

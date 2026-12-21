@@ -2,9 +2,11 @@
   import ChevronLeft from "@lucide/svelte/icons/chevron-left";
   import ChevronRight from "@lucide/svelte/icons/chevron-right";
   import RefreshIcon from "@lucide/svelte/icons/refresh-cw";
+  import AbsenceIcon from "@lucide/svelte/icons/calendar-off";
   import SettingsIcon from "@lucide/svelte/icons/settings";
   import * as AlertDialog from "$lib/components/ui/alert-dialog";
   import { Button } from "$lib/components/ui/button";
+  import AbsenceDialog from "../components/AbsenceDialog.svelte";
   import EntryDialog from "../components/EntryDialog.svelte";
   import SettingsDialog from "../components/SettingsDialog.svelte";
   import WeekCalendar from "../components/WeekCalendar.svelte";
@@ -12,12 +14,13 @@
   import { totalMinutes } from "../services/entries";
   import { type Day, formatDuration, toDate, toDay } from "../services/time";
   import { app } from "../stores/app.svelte";
-  import type { Entry } from "../types";
+  import type { Absence, Entry } from "../types";
 
   type Editing = { mode: "new" | "edit" | "duplicate"; entry?: Entry; slot?: Span };
 
   let editing = $state<Editing | null>(null);
-  let deleting = $state<Entry | null>(null);
+  let editingAbsence = $state<{ absence?: Absence; from: Day; to: Day } | null>(null);
+  let deleting = $state<{ entry: Entry } | { absence: Absence } | null>(null);
   let settingsOpen = $state(false);
 
   const title = $derived(
@@ -41,7 +44,7 @@
 
   function onkeydown(event: KeyboardEvent) {
     const target = event.target as HTMLElement;
-    if (editing || deleting || settingsOpen || event.defaultPrevented) return;
+    if (editing || editingAbsence || deleting || settingsOpen || event.defaultPrevented) return;
     if (target.closest("input, textarea, [role=menu], [role=dialog]")) return;
     if (event.altKey || event.metaKey) return;
     if (event.ctrlKey) {
@@ -75,8 +78,11 @@
     action();
   }
 
+  const deletesAbsence = $derived(deleting !== null && "absence" in deleting);
+
   function confirmDelete() {
-    if (deleting) void app.remove(deleting.id);
+    if (deleting && "entry" in deleting) void app.remove(deleting.entry.id);
+    else if (deleting) void app.removeAbsence(deleting.absence.id);
     deleting = null;
   }
 </script>
@@ -130,6 +136,13 @@
       title={app.t.settings}
       onclick={() => (settingsOpen = true)}><SettingsIcon /></Button
     >
+    <Button
+      variant="outline"
+      class="ml-1"
+      onclick={() => (editingAbsence = { from: app.defaultDay, to: app.defaultDay })}
+    >
+      <AbsenceIcon />{app.t.absence}
+    </Button>
   </div>
 </header>
 
@@ -137,11 +150,18 @@
   oncreate={(slot) => (editing = { mode: "new", slot })}
   onedit={(entry) => (editing = { mode: "edit", entry })}
   onduplicate={(entry) => (editing = { mode: "duplicate", entry })}
-  ondelete={(entry) => (deleting = entry)}
+  ondelete={(entry) => (deleting = { entry })}
+  oncreateabsence={(from, to) => (editingAbsence = { from, to })}
+  oneditabsence={(absence) =>
+    (editingAbsence = { absence, from: absence.date_since, to: absence.date_until })}
+  ondeleteabsence={(absence) => (deleting = { absence })}
 />
 
 {#if editing}
   <EntryDialog {...editing} onclose={() => (editing = null)} />
+{/if}
+{#if editingAbsence}
+  <AbsenceDialog {...editingAbsence} onclose={() => (editingAbsence = null)} />
 {/if}
 {#if settingsOpen}
   <SettingsDialog onclose={() => (settingsOpen = false)} />
@@ -150,8 +170,12 @@
 <AlertDialog.Root open={deleting !== null} onOpenChange={(open) => !open && (deleting = null)}>
   <AlertDialog.Content>
     <AlertDialog.Header>
-      <AlertDialog.Title>{app.t.deleteTitle}</AlertDialog.Title>
-      <AlertDialog.Description>{app.t.deleteHint}</AlertDialog.Description>
+      <AlertDialog.Title>
+        {deletesAbsence ? app.t.deleteAbsenceTitle : app.t.deleteTitle}
+      </AlertDialog.Title>
+      <AlertDialog.Description>
+        {deletesAbsence ? app.t.deleteAbsenceHint : app.t.deleteHint}
+      </AlertDialog.Description>
     </AlertDialog.Header>
     <AlertDialog.Footer>
       <AlertDialog.Cancel>{app.t.cancel}</AlertDialog.Cancel>

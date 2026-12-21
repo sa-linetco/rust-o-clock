@@ -11,6 +11,8 @@ pub enum Error {
     /// Von Clockodo gemeldeter Fehler, der Text ist für Menschen gedacht.
     #[error("{0}")]
     Api(String),
+    #[error("In diesem Zeitraum gibt es schon eine Abwesenheit")]
+    AbsenceCollision,
     #[error("Schlüsselbund: {0}")]
     Keyring(String),
     #[error("Konfigurationsdatei: {0}")]
@@ -26,6 +28,7 @@ impl Error {
             Self::Unauthorized => "unauthorized",
             Self::Network(_) => "network",
             Self::Api(_) => "api",
+            Self::AbsenceCollision => "absence_collision",
             Self::Keyring(_) => "keyring",
             Self::Settings(_) => "settings",
         }

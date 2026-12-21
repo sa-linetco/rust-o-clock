@@ -34,6 +34,11 @@ pub fn run() {
             commands::create_entry,
             commands::update_entry,
             commands::delete_entry,
+            commands::list_absences,
+            commands::create_absence,
+            commands::update_absence,
+            commands::remove_absence,
+            commands::load_work_schedule,
             commands::load_settings,
             commands::save_settings,
         ])

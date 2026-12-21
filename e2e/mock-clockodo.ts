@@ -29,6 +29,8 @@ const services = [
 /** Clockodo-Nachbau im Speicher mit den Endpunkten, die die App benutzt. */
 export class MockClockodo {
   entries: Entry[] = [];
+  /** `own` heißt: Der Benutzer darf sie auch nach der Genehmigung verwalten. */
+  absences: (Record<string, unknown> & { id: number; status: number; own: boolean })[] = [];
   #nextId = 1000;
   #server: Server;
 
@@ -78,6 +80,46 @@ export class MockClockodo {
     return entry;
   }
 
+  addAbsence(fields: Record<string, unknown>, own = true) {
+    const defaults = { status: 1, note: null, sick_note: null, is_half_day: false };
+    const absence = { count_hours: null, ...defaults, ...fields, own, id: this.#nextId++ };
+    this.absences.push(absence);
+    return absence;
+  }
+
+  /** Mit denselben Regeln wie Clockodo: Löschen geht erst nach dem Zurückziehen. */
+  #handleAbsence(method: string, url: URL, body: Record<string, unknown>): [number, unknown] {
+    const failure = (type: string): [number, unknown] => [422, { errors: [{ type, message: type }] }];
+    if (method === "POST") {
+      const collides = this.absences.some(
+        (a) =>
+          a.status < 2 &&
+          (a.date_since as string) <= (body.date_until as string) &&
+          (a.date_until as string) >= (body.date_since as string),
+      );
+      if (collides) return failure("AbsenceCollision");
+      if (body.type === 3 && !body.count_hours) return failure("Empty");
+      return [200, { data: this.addAbsence(body) }];
+    }
+    const id = url.pathname.split("/")[3];
+    if (!id) {
+      const onlyOwn = url.searchParams.get("scope") === "manageableAbsences";
+      return [200, { data: this.absences.filter((a) => a.own || !onlyOwn) }];
+    }
+    const absence = this.absences.find((a) => a.id === Number(id));
+    if (!absence) return failure("NotFound");
+    if (method === "DELETE") {
+      if (absence.status < 2) return failure("AbsenceHasToBeDeclined");
+      this.absences = this.absences.filter((a) => a !== absence);
+      return [200, { success: true }];
+    }
+    if (method === "PUT") {
+      if (body.status === 4 && absence.own) return failure("StatusIsForbidden");
+      Object.assign(absence, body);
+    }
+    return [200, { data: absence }];
+  }
+
   #handle(method: string, url: URL, body: Record<string, unknown>): [number, unknown] {
     const paging = { items_per_page: 1000, current_page: 1, count_pages: 1, count_items: 0 };
     const lists: Record<string, unknown> = {
@@ -101,6 +143,16 @@ export class MockClockodo {
         customers.find((c) => c.id === body.customers_id);
       return [200, { entry: this.add({ billable: source?.billable_default ? 1 : 0, ...body }) }];
     }
+    if (url.pathname === "/targethours") {
+      const hours = { monday: 8, tuesday: 8, wednesday: 8, thursday: 8, friday: 6 };
+      const target = { date_since: "2020-01-01", date_until: null, saturday: 0, sunday: 0 };
+      return [200, { targethours: [{ ...target, ...hours }] }];
+    }
+    if (url.pathname === "/v2/usersNonbusinessDays")
+      return Number(url.searchParams.get("items_per_page") ?? 50) > 100
+        ? [422, { errors: [{ type: "NotBetween", message: "The value is outside the range" }] }]
+        : [200, { paging, data: [{ users_id: 7, days: [] }] }];
+    if (url.pathname.startsWith("/v4/absences")) return this.#handleAbsence(method, url, body);
     const id = Number(/^\/v2\/entries\/(\d+)$/.exec(url.pathname)?.[1]);
     const entry = this.entries.find((e) => e.id === id);
     if (!entry) return [404, { error: { message: "Not found" } }];

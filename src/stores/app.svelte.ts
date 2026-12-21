@@ -7,6 +7,8 @@ import { byStart, entryDay, isEditable, toChanges, toForm, toNewEntry } from "..
 import { addDays, type Day, toDay, toUtc, weekOf } from "../services/time";
 import { isHidden, setVisible } from "../services/visibility";
 import type {
+  Absence,
+  AbsenceInput,
   ActivityRef,
   BackendError,
   Entry,
@@ -67,6 +69,8 @@ class AppStore {
   clipboard = $state.raw<{ entry: Entry; cut: boolean } | null>(null);
   /** Einträge der angezeigten Woche */
   entries = $state.raw<Entry[]>([]);
+  /** Eigene Abwesenheiten aller Jahre */
+  absences = $state.raw<Absence[]>([]);
   /** Einträge der letzten Wochen für Vorschläge */
   recent = $state.raw<Entry[]>([]);
 
@@ -108,6 +112,8 @@ class AppStore {
       case "unauthorized":
       case "not_logged_in":
         return this.t.errorUnauthorized;
+      case "absence_collision":
+        return this.t.errorAbsenceCollision;
       case "network":
         return this.t.errorNetwork;
       case "keyring":
@@ -157,6 +163,7 @@ class AppStore {
     this.session = null;
     this.entries = [];
     this.recent = [];
+    this.absences = [];
     this.clipboard = null;
     this.selectedId = null;
     this.status = "login";
@@ -176,6 +183,7 @@ class AppStore {
         backend.loadMasterData(),
         backend.listEntries(toUtc(addDays(today, -RECENT_DAYS)), toUtc(addDays(today, 1))),
         this.loadWeek(),
+        this.#loadAbsences(),
       ]);
       this.master = master;
       this.recent = recent;
@@ -183,6 +191,30 @@ class AppStore {
     } catch (e) {
       this.error = this.describe(e);
     }
+  }
+
+  async #loadAbsences() {
+    try {
+      this.absences = await backend.listAbsences();
+    } catch (e) {
+      this.error = this.describe(e);
+    }
+  }
+
+  /** Neu ohne `id`, sonst Änderung. Wirft, damit das Formular den Fehler zeigen kann. */
+  async saveAbsence(absence: AbsenceInput, id?: number) {
+    if (id === undefined) await backend.createAbsence(absence);
+    else await backend.updateAbsence(id, absence);
+    await this.#loadAbsences();
+  }
+
+  async removeAbsence(id: number) {
+    try {
+      await backend.removeAbsence(id);
+    } catch (e) {
+      this.error = this.describe(e);
+    }
+    await this.#loadAbsences();
   }
 
   async refreshIfStale() {

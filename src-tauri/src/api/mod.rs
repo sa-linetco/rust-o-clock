@@ -7,7 +7,10 @@ use serde_json::Value;
 use crate::{
     credentials::Credentials,
     error::{Error, Result},
-    models::{Customer, Entry, EntryChanges, NewEntry, Project, Service, User},
+    models::{
+        Absence, AbsenceInput, Customer, Entry, EntryChanges, Holiday, NewEntry, Project, Service,
+        TargetHours, User,
+    },
 };
 
 #[cfg(test)]
@@ -105,6 +108,94 @@ impl Client {
         Ok(())
     }
 
+    /// Eigene Abwesenheiten aller Jahre und Status
+    pub async fn absences(&self, user_id: i64) -> Result<Vec<Absence>> {
+        let list = async |scope| -> Result<Vec<Absence>> {
+            let request = self
+                .request(Method::GET, "/v4/absences")
+                .query(&[("filter[users_id]", user_id)])
+                .query(&[("scope", scope)]);
+            Ok(self.send::<Data<_>>(request).await?.data)
+        };
+        let mut absences = list("viewableAbsences").await?;
+        let manageable = list("manageableAbsences").await?;
+        for absence in &mut absences {
+            absence.manageable = manageable.iter().any(|m| m.id == absence.id);
+        }
+        Ok(absences)
+    }
+
+    pub async fn create_absence(&self, absence: &AbsenceInput) -> Result<Absence> {
+        let request = self.request(Method::POST, "/v4/absences").json(absence);
+        Ok(self.send::<Data<_>>(request).await?.data)
+    }
+
+    pub async fn update_absence(&self, id: i64, absence: &AbsenceInput) -> Result<Absence> {
+        let request = self
+            .request(Method::PUT, &format!("/v4/absences/{id}"))
+            .json(absence);
+        Ok(self.send::<Data<_>>(request).await?.data)
+    }
+
+    /// Clockodo löscht nur, was weder beantragt noch genehmigt ist. Deshalb wird vorher der
+    /// Antrag (4) oder die Genehmigung (3) zurückgezogen. Wer selbst genehmigen darf, kann
+    /// einen Antrag nicht zurückziehen, sondern nur ablehnen (2).
+    pub async fn remove_absence(&self, id: i64) -> Result<()> {
+        let path = format!("/v4/absences/{id}");
+        let current: Data<Absence> = self.send(self.request(Method::GET, &path)).await?;
+        let withdrawals: &[i64] = match current.data.status {
+            0 => &[4, 2],
+            1 => &[3],
+            _ => &[],
+        };
+        let mut withdrawn = Ok(());
+        for status in withdrawals {
+            let request = self
+                .request(Method::PUT, &path)
+                .json(&serde_json::json!({ "status": status }));
+            withdrawn = self.send::<Value>(request).await.map(|_| ());
+            if withdrawn.is_ok() {
+                break;
+            }
+        }
+        withdrawn?;
+        match self
+            .send::<Value>(self.request(Method::DELETE, &path))
+            .await
+        {
+            // Zurückgezogen ist sie schon, ganz entfernen darf sie nicht jeder.
+            Err(Error::Api(message)) if !withdrawals.is_empty() => {
+                tracing::warn!("Abwesenheit zurückgezogen, aber nicht gelöscht: {message}");
+                Ok(())
+            }
+            result => result.map(|_| ()),
+        }
+    }
+
+    pub async fn target_hours(&self, user_id: i64) -> Result<Vec<TargetHours>> {
+        #[derive(Deserialize)]
+        struct Response {
+            targethours: Vec<TargetHours>,
+        }
+        let request = self
+            .request(Method::GET, "/targethours")
+            .query(&[("users_id", user_id)]);
+        Ok(self.send::<Response>(request).await?.targethours)
+    }
+
+    pub async fn holidays(&self, user_id: i64, year: i32) -> Result<Vec<Holiday>> {
+        #[derive(Deserialize)]
+        struct UserDays {
+            days: Vec<Holiday>,
+        }
+        // Ein Benutzer passt immer auf eine Seite. Hier sind höchstens 100 je Seite erlaubt.
+        let request = self
+            .request(Method::GET, "/v2/usersNonbusinessDays")
+            .query(&[("filter[users_id]", user_id), ("year", year.into())]);
+        let users = self.send::<Data<Vec<UserDays>>>(request).await?.data;
+        Ok(users.into_iter().flat_map(|user| user.days).collect())
+    }
+
     async fn all_pages<T: DeserializeOwned>(
         &self,
         path: &str,
@@ -146,13 +237,21 @@ impl Client {
             return Err(Error::Unauthorized);
         }
         if !status.is_success() {
-            return Err(Error::Api(error_message(&body, status)));
+            return Err(match error_type(&body).as_deref() {
+                Some("AbsenceCollision") => Error::AbsenceCollision,
+                _ => Error::Api(error_message(&body, status)),
+            });
         }
         serde_json::from_slice(&body).map_err(|e| {
             tracing::error!("unerwartete Antwort: {e}");
             Error::Api(format!("Unerwartete Antwort von Clockodo: {e}"))
         })
     }
+}
+
+fn error_type(body: &[u8]) -> Option<String> {
+    let value: Value = serde_json::from_slice(body).ok()?;
+    Some(value.pointer("/errors/0/type")?.as_str()?.to_owned())
 }
 
 /// Clockodo meldet Fehler je nach Endpunkt als `error` oder als Liste `errors`.

@@ -13,11 +13,22 @@
   import { type Day, formatDuration, formatTime, toDate, toDay } from "../services/time";
   import { app } from "../stores/app.svelte";
   import type { Entry } from "../types";
+  import type { AbsenceActions } from "./AbsenceDetails.svelte";
+  import AbsenceRow from "./AbsenceRow.svelte";
   import EntryBlock from "./EntryBlock.svelte";
   import EntryDetails, { type EntryActions } from "./EntryDetails.svelte";
 
-  let { oncreate, ...actions }: { oncreate: (span: Span) => void } & EntryActions =
-    $props();
+  let {
+    oncreate,
+    oncreateabsence,
+    oneditabsence,
+    ondeleteabsence,
+    ...actions
+  }: {
+    oncreate: (span: Span) => void;
+    oncreateabsence: (from: Day, to: Day) => void;
+  } & EntryActions &
+    AbsenceActions = $props();
 
   /** Ab so vielen Pixeln ist es ein Ziehen und kein Klick mehr. */
   const DRAG_THRESHOLD = 4;
@@ -43,6 +54,7 @@
   let hover = $state.raw<{ day: Day; start: number } | null>(null);
   /** Der nächste Klick schließt nur eine offene Detailkarte. */
   let closingDetails = false;
+  let absenceCardOpen = $state(false);
 
   /** Offene Detailkarte. Sie verschwindet mit ihrem Eintrag, etwa beim Wochenwechsel. */
   let details = $state.raw<{ id: number; anchor: HTMLElement; focus: boolean } | null>(null);
@@ -212,7 +224,7 @@
 </script>
 
 <svelte:window
-  onpointerdowncapture={() => (closingDetails = details !== null)}
+  onpointerdowncapture={() => (closingDetails = details !== null || absenceCardOpen)}
   {onpointermove}
   {onpointerup}
   {onkeydowncapture}
@@ -221,9 +233,9 @@
 
 <div class="flex min-h-0 flex-1 flex-col overflow-auto pb-3 select-none" data-testid="calendar">
   <div
-    class="bg-background sticky top-0 z-20 grid min-w-max shrink-0 border-b"
-    style:grid-template-columns={columns}
+    class="bg-background sticky top-0 z-20 min-w-max shrink-0 border-b"
   >
+    <div class="grid" style:grid-template-columns={columns}>
     <div class="bg-background sticky left-0 z-10"></div>
     {#each days as day (day)}
       {const entries = $derived(app.entriesByDay.get(day) ?? [])}
@@ -260,6 +272,17 @@
         {/each}
       </div>
     {/each}
+    </div>
+    <AbsenceRow
+      {days}
+      {columns}
+      dayClass={(day) => (day === today ? TODAY : "")}
+      isClosing={() => closingDetails}
+      bind:cardOpen={absenceCardOpen}
+      {oncreateabsence}
+      {oneditabsence}
+      {ondeleteabsence}
+    />
   </div>
 
   <div
@@ -311,7 +334,7 @@
           onpointerleave={() => (hover = null)}
           onclick={(event) => createAt(event, day)}
         ></button>
-        {#if hover?.day === day && !drag?.span && !details}
+        {#if hover?.day === day && !drag?.span && !details && !absenceCardOpen}
           <div
             class="bg-muted text-muted-foreground pointer-events-none absolute inset-x-px flex items-center justify-center overflow-hidden rounded-[5px] border text-[11px] leading-none font-medium tabular-nums"
             style:top={top(hover.start)}

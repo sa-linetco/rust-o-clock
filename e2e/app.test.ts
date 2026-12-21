@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, expect, test } from "vitest";
 import { type Browser, Key, remote } from "webdriverio";
-import { addDays, toDay, toUtc, weekOf } from "../src/services/time";
+import { addDays, formatDate, toDay, toUtc, weekOf } from "../src/services/time";
 import { KEY, MockClockodo, USER } from "./mock-clockodo";
 
 const BINARY = process.env.APP_BINARY ?? "/cache/target/debug/rust-o-clock";
@@ -517,6 +517,100 @@ test("zieht im leeren Raster einen Zeitraum auf", async () => {
   expect(await app.$("#end").getValue()).toBe("14:45");
   await app.keys(Key.Escape);
   await dialogClosed();
+});
+
+test("trägt Abwesenheiten ein, ändert und löscht sie", async () => {
+  const week = weekOf(today, true);
+  const bar = (text: string) => app.$(`//*[@data-testid="absence"][contains(., "${text}")]`);
+  const card = (label: string) =>
+    app.$(`[data-testid="absence-details"] button[aria-label="${label}"]`);
+
+  // Überstundenabbau: Die Stunden folgen den gewählten Tagen.
+  await button("Abwesenheit").click();
+  await app.$("#absence-from").waitForDisplayed();
+  await button("Überstundenabbau").click();
+  await fill("absence-from", formatDate(week[3]));
+  await fill("absence-to", formatDate(week[3]));
+  await app.$("#absence-note").click();
+  const hours = app.$("#absence-hours");
+  await app.waitUntil(async () => (await hours.getValue()) === "8");
+  await fill("absence-to", formatDate(week[4]));
+  await app.$("#absence-note").click();
+  await app.waitUntil(async () => (await hours.getValue()) === "14");
+  await app.pause(200);
+  screenshot("abwesenheit");
+  await button("Speichern").click();
+  await dialogClosed();
+  await bar("Überstundenabbau").waitForDisplayed();
+  expect(mock.absences[0]).toMatchObject({
+    type: 3,
+    date_since: week[3],
+    date_until: week[4],
+    count_hours: 14,
+  });
+
+  // Ein Klick in die Ganztagszeile belegt den Tag vor.
+  await app.$(`button[aria-label="Abwesenheit eintragen: ${week[1]}"]`).click();
+  await app.$("#absence-from").waitForDisplayed();
+  expect(await app.$("#absence-from").getValue()).toBe(formatDate(week[1]));
+  await button("Krank").click();
+  await fill("absence-to", formatDate(week[3]));
+  await button("Speichern").click();
+  await app.$("[role=dialog] [role=alert]").waitForDisplayed();
+  await fill("absence-to", formatDate(week[2]));
+  await button("Speichern").click();
+  await dialogClosed();
+  await bar("Krank").waitForDisplayed();
+  expect(mock.absences[1]).toMatchObject({ type: 4, sick_note: false, date_until: week[2] });
+
+  // Krankmeldung nachtragen
+  await bar("Krank").click();
+  await card("Bearbeiten").waitForDisplayed();
+  await app.pause(200);
+  screenshot("abwesenheit-karte");
+  await card("Bearbeiten").click();
+  await button("Krank mit Krankmeldung").click();
+  await button("Speichern").click();
+  await dialogClosed();
+  await bar("Krank mit Krankmeldung").waitForDisplayed();
+  expect(mock.absences[1].sick_note).toBe(true);
+
+  for (const name of ["Krank", "Überstundenabbau"]) {
+    await bar(name).click();
+    await card("Löschen").waitForDisplayed();
+    await card("Löschen").click();
+    await app.$("[role=alertdialog]").$("button=Löschen").click();
+    await bar(name).waitForExist({ reverse: true });
+  }
+  expect(mock.absences).toHaveLength(0);
+});
+
+test("zeigt Mitarbeitern nur, was sie mit Abwesenheiten tun dürfen", async () => {
+  const [, tuesday, wednesday, thursday] = weekOf(today, true);
+  mock.addAbsence({ type: 1, status: 0, date_since: tuesday, date_until: tuesday }, false);
+  mock.addAbsence({ type: 8, status: 1, date_since: wednesday, date_until: thursday }, false);
+  await app.keys("r");
+  const bar = (status: number) => app.$(`[data-testid="absence"][data-status="${status}"]`);
+  const actions = () => app.$$('[data-testid="absence-details"] button').length;
+
+  await bar(1).waitForDisplayed();
+  expect(await bar(1).getProperty("textContent")).toBe("Homeoffice");
+  await bar(1).click();
+  await app.$('[data-testid="absence-details"]').waitForDisplayed();
+  expect(await actions()).toBe(0);
+  await app.keys(Key.Escape);
+  await app.$('[data-testid="absence-details"]').waitForExist({ reverse: true });
+
+  await bar(0).click();
+  await button("Antrag zurückziehen").waitForDisplayed();
+  expect(await actions()).toBe(1);
+  await button("Antrag zurückziehen").click();
+  await app.$("[role=alertdialog]").$("button=Löschen").click();
+  await bar(0).waitForExist({ reverse: true });
+
+  mock.absences = [];
+  await app.keys("r");
+  await bar(1).waitForExist({ reverse: true });
 });
 
 test("stellt Zeitraum, Wochenende und Sprache um", async () => {

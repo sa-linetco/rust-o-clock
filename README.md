@@ -28,6 +28,9 @@ Klick auf den Tageskopf wählt die Spalte für `N` und zum Einfügen ohne Maus.
 Einträge lassen sich verschieben, auch auf andere Tage, und an der oberen oder unteren Kante
 verlängern oder verkürzen. `Esc` bricht das Ziehen ab.
 
+Abwesenheiten (Urlaub, Überstundenabbau, Krankheit) trägst du über den Knopf oben rechts ein oder in
+der Zeile unter den Tagesköpfen, dort auch durch Aufziehen über mehrere Tage.
+
 | Taste | Wirkung |
 |---|---|
 | `N` | Neuer Eintrag in der gewählten Spalte |
