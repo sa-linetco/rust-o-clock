@@ -575,7 +575,16 @@ test("trägt Abwesenheiten ein, ändert und löscht sie", async () => {
   await bar("Krank mit Krankmeldung").waitForDisplayed();
   expect(mock.absences[1].sick_note).toBe(true);
 
-  for (const name of ["Krank", "Überstundenabbau"]) {
+  await app.$(`button[aria-label="Abwesenheit eintragen: ${week[0]}"]`).click();
+  await app.$("#absence-from").waitForDisplayed();
+  await button("Arbeit außer Haus").click();
+  await app.$("#absence-note").setValue("Konferenz");
+  await button("Speichern").click();
+  await dialogClosed();
+  await bar("Arbeit außer Haus").waitForDisplayed();
+  expect(mock.absences[2]).toMatchObject({ type: 9, date_since: week[0], note: "Konferenz" });
+
+  for (const name of ["Krank", "Überstundenabbau", "Arbeit außer Haus"]) {
     await bar(name).click();
     await card("Löschen").waitForDisplayed();
     await card("Löschen").click();

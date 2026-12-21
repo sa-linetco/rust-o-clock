@@ -8,6 +8,7 @@
   import {
     absenceColor,
     HOLIDAY,
+    OUT_OF_OFFICE,
     OVERTIME,
     SICK,
     targetHoursBetween,
@@ -29,6 +30,11 @@
     { type: OVERTIME, sickNote: false, label: app.t.absenceTypes[OVERTIME - 1] },
     { type: SICK, sickNote: false, label: app.t.absenceTypes[SICK - 1] },
     { type: SICK, sickNote: true, label: app.t.sickWithNote },
+    {
+      type: OUT_OF_OFFICE,
+      sickNote: false,
+      label: app.t.absenceTypes[OUT_OF_OFFICE - 1],
+    },
   ]);
 
   const openedAt = performance.now();

@@ -54,7 +54,7 @@ export const de = {
     "Schule / Weiterbildung",
     "Mutterschutz",
     "Homeoffice",
-    "Außer Haus",
+    "Arbeit außer Haus",
     "Sonderurlaub (unbezahlt)",
     "Krank (unbezahlt)",
     "Kind krank (unbezahlt)",

@@ -4,6 +4,7 @@ import { addDays, type Day, toDate } from "./time";
 export const HOLIDAY = 1;
 export const OVERTIME = 3;
 export const SICK = 4;
+export const OUT_OF_OFFICE = 9;
 
 export const PENDING = 0;
 export const APPROVED = 1;
@@ -13,6 +14,7 @@ const COLORS: Record<number, string> = {
   [HOLIDAY]: "#14b8a6",
   [OVERTIME]: "#6d5bd0",
   [SICK]: "#e4572e",
+  [OUT_OF_OFFICE]: "#38a9e4",
 };
 
 export const absenceColor = (type: number) => COLORS[type] ?? "#64748b";

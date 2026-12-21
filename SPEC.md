@@ -35,7 +35,8 @@ aus und zeigt daneben eine Detailkarte mit den Aktionen.
 Kopieren, Ausschneiden und Einfügen per Tastatur, Ziel ist die
 Tagesspalte unter der Maus, sonst die gewählte. `Esc` hebt die Auswahl auf.
 
-**Abwesenheiten:** Urlaub, Überstundenabbau sowie Krankheit mit und ohne Krankmeldung für ganze Tage.
+**Abwesenheiten:** Urlaub, Überstundenabbau, Arbeit außer Haus sowie Krankheit mit und ohne
+Krankmeldung für ganze Tage.
 Alle übrigen Arten werden nur angezeigt. Stunden für den Überstundenabbau ergeben sich aus den
 Sollstunden der gewählten Tage. Ob etwas beantragt oder sofort genehmigt ist, entscheidet Clockodo.
 Genehmigtes ändern kann nur, wer Abwesenheiten verwalten darf, offene Anträge sind zurückziehbar.

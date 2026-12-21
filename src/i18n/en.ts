@@ -52,7 +52,7 @@ export const en: Messages = {
     "School / training",
     "Maternity protection",
     "Home office",
-    "Out of office",
+    "Working off-site",
     "Special leave (unpaid)",
     "Sick (unpaid)",
     "Child sick (unpaid)",

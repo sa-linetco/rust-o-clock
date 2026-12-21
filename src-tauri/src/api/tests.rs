@@ -208,6 +208,7 @@ async fn live_absence_lifecycle() {
         absence_input(1, None),
         absence_input(3, Some(16.0)),
         absence_input(4, None),
+        absence_input(9, None),
     ] {
         let created = client.create_absence(&input).await.unwrap();
         let mut changed = input.clone();

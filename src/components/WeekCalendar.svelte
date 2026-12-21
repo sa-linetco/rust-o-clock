@@ -253,13 +253,9 @@
           aria-pressed={day === app.selectedDay}
           onclick={() => app.select(day)}
         >
-          <span class="truncate text-sm {day === today ? 'font-semibold' : ''}">
+          <span class="truncate text-sm {day === today ? 'font-bold' : ''}">
             {weekday.format(toDate(day))}
-            <span
-              class={day === today
-                ? "font-bold text-red-600 dark:text-red-400"
-                : ""}>{toDate(day).getDate()}</span
-            >
+            {toDate(day).getDate()}
           </span>
           <span class="text-muted-foreground text-xs tabular-nums">
             {totalMinutes(entries) ? formatDuration(totalMinutes(entries)) : "–"}
