@@ -13,9 +13,11 @@
 - `src-tauri/src/commands.rs`: Schnittstelle zum Frontend, `credentials.rs`: Schlüsselbund,
   `settings.rs`: lokale Konfigurationsdatei.
 - `src/services/`: reine Funktionen und Aufrufe ans Backend, `src/stores/app.svelte.ts`: Zustand.
+- `docs/images/`: Screenshots für die READMEs, nur mit Demo-Daten.
 - `src/lib/components/ui/`: von shadcn-svelte erzeugt, möglichst nicht von Hand ändern.
 - `src/i18n/`: Texte. `de.ts` gibt die Schlüssel vor, `en.ts` muss sie alle übersetzen.
-- `docs/clockodo-openapi.yaml`: offizielle Spezifikation von https://docs.clockodo.com/openapi.yaml
+- Offizielle API-Spezifikation: https://docs.clockodo.com/openapi.yaml. Sie gehört Clockodo und kommt
+  nicht ins Repo.
 
 ## Regeln
 

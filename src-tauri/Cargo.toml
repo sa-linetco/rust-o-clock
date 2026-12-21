@@ -3,6 +3,7 @@ name = "rust-o-clock"
 version = "0.1.0"
 description = "A native Clockodo client for Linux"
 edition = "2024"
+license = "MIT"
 
 [lib]
 name = "rust_o_clock_lib"
