@@ -15,6 +15,7 @@
   import type { Entry } from "../types";
   import type { AbsenceActions } from "./AbsenceDetails.svelte";
   import AbsenceRow from "./AbsenceRow.svelte";
+  import Balance from "./Balance.svelte";
   import EntryBlock from "./EntryBlock.svelte";
   import EntryDetails, { type EntryActions } from "./EntryDetails.svelte";
 
@@ -249,7 +250,7 @@
         {@attach reveal}
       >
         <button
-          class="focus-visible:ring-ring/50 flex w-full items-baseline justify-between gap-1 rounded-sm outline-none focus-visible:ring-3"
+          class="focus-visible:ring-ring/50 flex w-full flex-wrap items-baseline justify-between gap-x-1 rounded-sm outline-none focus-visible:ring-3"
           aria-pressed={day === app.selectedDay}
           onclick={() => app.select(day)}
         >
@@ -257,8 +258,9 @@
             {weekday.format(toDate(day))}
             {toDate(day).getDate()}
           </span>
-          <span class="text-muted-foreground text-xs tabular-nums">
+          <span class="text-muted-foreground text-xs whitespace-nowrap tabular-nums">
             {totalMinutes(entries) ? formatDuration(totalMinutes(entries)) : "–"}
+            <Balance minutes={app.balanceOf(day)} />
           </span>
         </button>
         {#each lumpsums(day) as entry (entry.id)}

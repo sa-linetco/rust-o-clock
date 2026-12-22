@@ -160,3 +160,14 @@ pub struct Holiday {
     pub name: String,
     pub half_day: bool,
 }
+
+/// One day of Clockodo's user report. The specification only gives the types of these fields.
+/// Observed on a trial account: `diff` is the day's contribution to the overtime balance in
+/// seconds. It already credits absences, e.g. a vacation day keeps its target and counts the
+/// same amount as worked, so `diff` is 0. Days after today have no `diff`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct DayBalance {
+    pub date: String,
+    #[serde(default)]
+    pub diff: Option<f64>,
+}

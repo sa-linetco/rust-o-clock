@@ -26,6 +26,10 @@ const services = [
   { id: 102, name: "Consulting", active: true },
 ];
 
+const pad = (n: number) => String(n).padStart(2, "0");
+const localDay = (date: Date) =>
+  `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+
 /** In-memory Clockodo replica with the endpoints the app uses. */
 export class MockClockodo {
   entries: Entry[] = [];
@@ -83,6 +87,29 @@ export class MockClockodo {
     entry.projects_name = name(projects, entry.projects_id);
     entry.services_name = name(services, entry.services_id);
     return entry;
+  }
+
+  /** Target per weekday in hours, Sunday first, as in /targethours */
+  static readonly TARGET = [0, 8, 8, 8, 8, 6, 0];
+
+  /** Balance of a day in seconds like Clockodo: booked time minus target, none after today. */
+  balanceOf(day: string): number | null {
+    if (day > localDay(new Date())) return null;
+    const booked = this.entries
+      .filter((e) => localDay(new Date(e.time_since)) === day)
+      .reduce((sum, e) => sum + (e.duration as number), 0);
+    return booked - MockClockodo.TARGET[new Date(`${day}T12:00:00`).getDay()] * 3600;
+  }
+
+  /** User report with all days of the year, in a single month for simplicity */
+  #report(year: number) {
+    const days = [];
+    for (let date = new Date(year, 0, 1); date.getFullYear() === year; date.setDate(date.getDate() + 1)) {
+      const day = localDay(date);
+      const diff = this.balanceOf(day);
+      days.push(diff === null ? { date: day } : { date: day, diff });
+    }
+    return { userreport: { month_details: [{ week_details: [{ day_details: days }] }] } };
   }
 
   addAbsence(fields: Record<string, unknown>, own = true) {
@@ -148,6 +175,7 @@ export class MockClockodo {
         customers.find((c) => c.id === body.customers_id);
       return [200, { entry: this.add({ billable: source?.billable_default ? 1 : 0, ...body }) }];
     }
+    if (/^\/userreports\/\d+$/.test(url.pathname)) return [200, this.#report(Number(url.searchParams.get("year")))];
     if (url.pathname === "/targethours") {
       const hours = { monday: 8, tuesday: 8, wednesday: 8, thursday: 8, friday: 6 };
       const target = { date_since: "2020-01-01", date_until: null, saturday: 0, sunday: 0 };

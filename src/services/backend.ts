@@ -2,6 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import type {
   Absence,
   AbsenceInput,
+  DayBalance,
   Entry,
   EntryChanges,
   MasterData,
@@ -34,5 +35,7 @@ export type DesktopIntegration = "unavailable" | "disabled" | "enabled";
 export const desktopIntegration = () => invoke<DesktopIntegration>("desktop_integration");
 export const setDesktopIntegration = (enabled: boolean) =>
   invoke<DesktopIntegration>("set_desktop_integration", { enabled });
+export const loadDayBalances = (year: number) =>
+  invoke<DayBalance[]>("load_day_balances", { year });
 export const loadSettings = () => invoke<{ settings: Settings; path: string }>("load_settings");
 export const saveSettings = (settings: Settings) => invoke<void>("save_settings", { settings });

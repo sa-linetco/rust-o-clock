@@ -42,6 +42,7 @@ pub fn run() {
             commands::update_absence,
             commands::remove_absence,
             commands::load_work_schedule,
+            commands::load_day_balances,
             commands::load_settings,
             commands::save_settings,
             commands::desktop_integration,

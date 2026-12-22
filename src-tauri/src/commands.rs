@@ -9,8 +9,8 @@ use crate::{
     desktop,
     error::{Error, Result},
     models::{
-        Absence, AbsenceInput, Customer, Entry, EntryChanges, Holiday, NewEntry, Project, Service,
-        TargetHours, User,
+        Absence, AbsenceInput, Customer, DayBalance, Entry, EntryChanges, Holiday, NewEntry,
+        Project, Service, TargetHours, User,
     },
     settings::{self, Settings},
 };
@@ -219,6 +219,12 @@ pub async fn load_work_schedule(state: State<'_, AppState>, year: i32) -> Result
         target_hours,
         holidays,
     })
+}
+
+#[tauri::command]
+pub async fn load_day_balances(state: State<'_, AppState>, year: i32) -> Result<Vec<DayBalance>> {
+    let session = state.session()?;
+    session.client.day_balances(session.user.id, year).await
 }
 
 #[tauri::command]

@@ -20,6 +20,7 @@ export const de = {
   settings: "Einstellungen",
   newEntry: "Neuer Eintrag",
   weekTotal: "Woche gesamt",
+  balanceHint: "Plus- oder Minusstunden laut Clockodo, ohne das übrige Stundenkonto",
   oClock: "Uhr",
   running: "läuft",
   lumpsum: "Pauschale",

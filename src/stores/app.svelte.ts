@@ -74,6 +74,11 @@ class AppStore {
   absences = $state.raw<Absence[]>([]);
   /** Target hours and public holidays per year, loaded when needed */
   schedules = $state.raw<Record<number, WorkSchedule>>({});
+  /**
+   * Overtime balance per day in minutes, as Clockodo calculates it, per year. Missing if
+   * Clockodo does not provide the report, for example without the necessary rights.
+   */
+  balances = $state.raw<Record<number, Map<Day, number | null>>>({});
   /** Entries of the last weeks, for suggestions */
   recent = $state.raw<Entry[]>([]);
 
@@ -89,6 +94,11 @@ class AppStore {
     return result;
   });
 
+  /** Sum of the daily balances of the week shown, `null` if Clockodo has none */
+  weekBalance = $derived.by(() => {
+    const days = this.week.map((day) => this.balanceOf(day)).filter((m) => m !== null);
+    return days.length ? days.reduce((a, b) => a + b, 0) : null;
+  });
   holidays = $derived(Object.values(this.schedules).flatMap((s) => s.holidays));
   /** Without entries at the edges that belong to a neighboring week */
   weekEntries = $derived([...this.entriesByDay.values()].flat());
@@ -169,6 +179,7 @@ class AppStore {
     this.recent = [];
     this.absences = [];
     this.schedules = {};
+    this.balances = {};
     this.clipboard = null;
     this.selectedId = null;
     this.status = "login";
@@ -191,6 +202,7 @@ class AppStore {
         this.loadWeek(),
         this.#loadAbsences(),
         this.#loadHolidays(),
+        this.#loadBalances(),
       ]);
       this.master = master;
       this.recent = recent;
@@ -211,9 +223,35 @@ class AppStore {
   }
 
   /** Around New Year, the week spans two years. */
+  get #weekYears() {
+    return [...new Set([this.week[0], this.week[6]].map((day) => Number(day.slice(0, 4))))];
+  }
+
   async #loadHolidays() {
-    const years = new Set([this.week[0], this.week[6]].map((day) => Number(day.slice(0, 4))));
-    await Promise.all([...years].map((year) => this.loadSchedule(year)));
+    await Promise.all(this.#weekYears.map((year) => this.loadSchedule(year)));
+  }
+
+  /** Reloaded on every refresh, because every change to an entry changes the balance. */
+  async #loadBalances() {
+    await Promise.all(
+      this.#weekYears.map(async (year) => {
+        try {
+          const days = await backend.loadDayBalances(year);
+          const balances = new Map(
+            days.map((d) => [d.date, d.diff === null ? null : Math.round(d.diff / 60)] as const),
+          );
+          this.balances = { ...this.balances, [year]: balances };
+        } catch (e) {
+          // The balance is extra information, so the app works on without it.
+          console.warn("no balance from Clockodo:", e);
+        }
+      }),
+    );
+  }
+
+  /** Balance of a day in minutes, `null` if Clockodo has none, e.g. for days after today */
+  balanceOf(day: Day): number | null {
+    return this.balances[Number(day.slice(0, 4))]?.get(day) ?? null;
   }
 
   async #loadAbsences() {
@@ -266,7 +304,7 @@ class AppStore {
     if (this.selectedDay && !this.week.includes(this.selectedDay)) this.selectedDay = null;
     if (sameWeek) return;
     this.entries = [];
-    await Promise.all([this.loadWeek(), this.#loadHolidays()]);
+    await Promise.all([this.loadWeek(), this.#loadHolidays(), this.#loadBalances()]);
   }
 
   step(direction: 1 | -1) {

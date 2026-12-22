@@ -7,6 +7,7 @@
   import * as AlertDialog from "$lib/components/ui/alert-dialog";
   import { Button } from "$lib/components/ui/button";
   import AbsenceDialog from "../components/AbsenceDialog.svelte";
+  import Balance from "../components/Balance.svelte";
   import EntryDialog from "../components/EntryDialog.svelte";
   import SettingsDialog from "../components/SettingsDialog.svelte";
   import WeekCalendar from "../components/WeekCalendar.svelte";
@@ -120,6 +121,7 @@
       <span class="text-foreground font-semibold tabular-nums" data-testid="week-total"
         >{formatDuration(totalMinutes(app.weekEntries))}</span
       >
+      <Balance minutes={app.weekBalance} />
     </span>
     <Button
       variant="ghost"

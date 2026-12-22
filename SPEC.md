@@ -36,6 +36,11 @@ aus und zeigt daneben eine Detailkarte mit den Aktionen.
 Kopieren, Ausschneiden und Einfügen per Tastatur, Ziel ist die
 Tagesspalte unter der Maus, sonst die gewählte. `Esc` hebt die Auswahl auf.
 
+**Plus- und Minusstunden:** hinter der Arbeitszeit jedes Tages und der Woche in Klammern, grün oder
+rot, z. B. „6:45 (+15m)“. Die Werte kommen aus Clockodos Bericht (`/userreports`), Urlaub und andere
+Abwesenheiten sind dort schon verrechnet. Nur die gezeigte Woche zählt, nicht das übrige
+Stundenkonto, und für künftige Tage gibt es keinen Wert.
+
 **Abwesenheiten:** Urlaub, Überstundenabbau, Arbeit außer Haus sowie Krankheit mit und ohne
 Krankmeldung für ganze Tage.
 Alle übrigen Arten werden nur angezeigt. Stunden für den Überstundenabbau ergeben sich aus den

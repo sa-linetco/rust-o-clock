@@ -8,8 +8,8 @@ use crate::{
     credentials::Credentials,
     error::{Error, Result},
     models::{
-        Absence, AbsenceInput, Customer, Entry, EntryChanges, Holiday, NewEntry, Project, Service,
-        TargetHours, User,
+        Absence, AbsenceInput, Customer, DayBalance, Entry, EntryChanges, Holiday, NewEntry,
+        Project, Service, TargetHours, User,
     },
 };
 
@@ -184,6 +184,41 @@ impl Client {
             .request(Method::GET, "/targethours")
             .query(&[("users_id", user_id)]);
         Ok(self.send::<Response>(request).await?.targethours)
+    }
+
+    /// The user's daily overtime balance of a year, as Clockodo calculates it
+    pub async fn day_balances(&self, user_id: i64, year: i32) -> Result<Vec<DayBalance>> {
+        #[derive(Deserialize)]
+        struct Week {
+            day_details: Option<Vec<DayBalance>>,
+        }
+        #[derive(Deserialize)]
+        struct Month {
+            week_details: Option<Vec<Week>>,
+        }
+        #[derive(Deserialize)]
+        struct Report {
+            month_details: Option<Vec<Month>>,
+        }
+        #[derive(Deserialize)]
+        struct Response {
+            userreport: Report,
+        }
+        // Type 3 includes days. A week across two months may show up in both.
+        let request = self
+            .request(Method::GET, &format!("/userreports/{user_id}"))
+            .query(&[("year", year), ("type", 3)]);
+        let report = self.send::<Response>(request).await?.userreport;
+        let mut days: Vec<DayBalance> = report
+            .month_details
+            .into_iter()
+            .flatten()
+            .flat_map(|month| month.week_details.into_iter().flatten())
+            .flat_map(|week| week.day_details.into_iter().flatten())
+            .collect();
+        days.sort_by(|a, b| a.date.cmp(&b.date));
+        days.dedup_by(|a, b| a.date == b.date);
+        Ok(days)
     }
 
     pub async fn holidays(&self, user_id: i64, year: i32) -> Result<Vec<Holiday>> {
