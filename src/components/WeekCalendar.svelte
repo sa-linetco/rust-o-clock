@@ -30,7 +30,7 @@
   } & EntryActions &
     AbsenceActions = $props();
 
-  /** Ab so vielen Pixeln ist es ein Ziehen und kein Klick mehr. */
+  /** From this many pixels on, it is a drag and no longer a click. */
   const DRAG_THRESHOLD = 4;
 
   const TODAY = "bg-foreground/5 dark:bg-foreground/10";
@@ -42,7 +42,7 @@
     grabbed: number;
     x: number;
     y: number;
-    /** Vorschau, sobald wirklich gezogen wird */
+    /** Preview, once the pointer actually moves */
     span?: Span;
     saving?: boolean;
   }
@@ -50,13 +50,13 @@
   let body: HTMLElement;
   let drag = $state.raw<Drag | null>(null);
   let suppressClick = false;
-  /** Stelle unter dem Mauszeiger, an der ein Klick einen Eintrag anlegt */
+  /** Spot under the mouse where a click creates an entry */
   let hover = $state.raw<{ day: Day; start: number } | null>(null);
-  /** Der nächste Klick schließt nur eine offene Detailkarte. */
+  /** The next click only closes an open details card. */
   let closingDetails = false;
   let absenceCardOpen = $state(false);
 
-  /** Offene Detailkarte. Sie verschwindet mit ihrem Eintrag, etwa beim Wochenwechsel. */
+  /** Open details card. It disappears with its entry, for example when changing weeks. */
   let details = $state.raw<{ id: number; anchor: HTMLElement; focus: boolean } | null>(null);
   const detailsEntry = $derived(app.entries.find((e) => e.id === details?.id));
 
@@ -110,7 +110,7 @@
     return first + ((clientY - top) / height) * length;
   }
 
-  /** Spalte unter dem Zeiger, außerhalb des Rasters die nächstgelegene */
+  /** Column under the pointer, or the nearest one outside the grid */
   function dayAt(clientX: number): Day {
     const columns = [...body.querySelectorAll<HTMLElement>("[data-day]")];
     const hit = columns.find((c) => clientX < c.getBoundingClientRect().right) ?? columns.at(-1)!;
@@ -118,7 +118,7 @@
   }
 
   function begin(event: PointerEvent, kind: DragKind, origin: Span, entry?: Entry) {
-    // Bei Touch bleibt Wischen zum Scrollen da.
+    // On touch screens, swiping keeps scrolling.
     if (event.button !== 0 || event.pointerType === "touch" || drag) return;
     const grabbed = minutesAt(event.clientY);
     drag = { kind, origin, entry, grabbed, x: event.clientX, y: event.clientY };
@@ -135,7 +135,7 @@
     begin(event, edge ?? "move", { day, start: block.start, end: block.end }, block.entry);
   }
 
-  /** Beginn der Viertelstunde unter dem Zeiger */
+  /** Start of the quarter hour under the pointer */
   function slotAt(clientY: number) {
     const slot = Math.floor(minutesAt(clientY) / STEP) * STEP;
     return Math.max(first, Math.min(slot, first + length - STEP));
@@ -160,7 +160,7 @@
     begin(event, "create", { day, start, end: start + STEP });
   }
 
-  /** Einträge über Mitternacht sind hier nur zum Teil zu sehen und nur im Formular änderbar. */
+  /** Entries across midnight are only partly visible here and can only be changed in the form. */
   const canDrag = ({ entry, start, end }: Block) =>
     isEditable(entry) &&
     Math.abs(Date.parse(entry.time_until!) - Date.parse(entry.time_since) - (end - start) * 60_000) <
@@ -198,7 +198,7 @@
     drag = null;
   }
 
-  /** Nach dem Loslassen meldet der Browser noch einen Klick, der nichts öffnen soll. */
+  /** After releasing, the browser still reports a click that should not open anything. */
   function skipNextClick() {
     suppressClick = true;
     setTimeout(() => (suppressClick = false));
@@ -217,7 +217,7 @@
     }
   }
 
-  /** In schmalen Fenstern soll der heutige Tag zuerst zu sehen sein. */
+  /** In narrow windows, today should be visible first. */
   function reveal(node: HTMLElement) {
     if (node.dataset.today === "true") node.scrollIntoView({ block: "nearest", inline: "center" });
   }
@@ -320,7 +320,7 @@
         data-day={day}
         data-testid="column-{day}"
       >
-        <!-- Per Tastatur legt "N" neue Einträge an. -->
+        <!-- From the keyboard, "N" creates new entries. -->
         <button
           class="absolute inset-0 size-full cursor-pointer"
           tabindex="-1"

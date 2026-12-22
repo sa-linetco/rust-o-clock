@@ -9,8 +9,8 @@ use crate::error::{Error, Result};
 
 const FILE_NAME: &str = "rust-o-clock.config.json";
 
-/// Farbe für eine Kombination aus Kunde und Projekt. `project_id: null` steht für
-/// Einträge des Kunden ohne Projekt. Die Namen dienen nur der Lesbarkeit der Datei.
+/// Color for a combination of customer and project. `project_id: null` stands for the
+/// customer's entries without a project. The names only make the file readable.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ColorRule {
     pub customer_id: i64,
@@ -20,7 +20,7 @@ pub struct ColorRule {
     pub color: String,
 }
 
-/// Kombination, die in der Auswahl beim Erfassen nicht erscheint. Aufbau wie `ColorRule`.
+/// Combination that is not offered when adding entries. Same shape as `ColorRule`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct HiddenActivity {
     pub customer_id: i64,
@@ -29,14 +29,14 @@ pub struct HiddenActivity {
     pub project: Option<String>,
 }
 
-/// Leistung, die in der Auswahl beim Erfassen nicht erscheint.
+/// Service that is not offered when adding entries.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct HiddenService {
     pub id: i64,
     pub name: String,
 }
 
-/// Knopf im Formular, der Kunde, Projekt und auf Wunsch die Leistung einträgt.
+/// Button in the form that fills in customer, project and optionally the service.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Favorite {
     pub label: String,
@@ -51,13 +51,13 @@ pub struct Favorite {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Settings {
-    /// "de", "en" oder null für die Systemsprache
+    /// "de", "en" or null for the system language
     pub language: Option<String>,
-    /// "light", "dark" oder null für die Systemeinstellung
+    /// "light", "dark" or null to follow the system
     pub theme: Option<String>,
-    /// Samstag und Sonntag auch ohne Buchungen zeigen
+    /// Show Saturday and Sunday even without bookings
     pub show_weekend: bool,
-    /// Sichtbarer Zeitraum der Woche in vollen Stunden
+    /// Visible time range of the week in full hours
     pub day_start: u8,
     pub day_end: u8,
     pub colors: Vec<ColorRule>,
@@ -87,12 +87,12 @@ impl Settings {
         if self.day_start < self.day_end && self.day_end <= 24 {
             Ok(self)
         } else {
-            Err("day_start muss vor day_end liegen, day_end höchstens 24 sein".into())
+            Err("day_start must be before day_end, and day_end at most 24".into())
         }
     }
 }
 
-/// Neben dem AppImage, sofern der Ordner beschreibbar ist, sonst im Konfigurationsordner.
+/// Next to the AppImage if that folder is writable, otherwise in the config directory.
 pub fn path() -> PathBuf {
     let config_home = env::var_os("XDG_CONFIG_HOME")
         .map(PathBuf::from)
@@ -123,14 +123,14 @@ pub fn load(path: &Path) -> Result<Settings> {
         Ok(json) => serde_json::from_str(&json)
             .map_err(|e| e.to_string())
             .and_then(Settings::check)
-            .map_err(|e| Error::Settings(format!("{} ist ungültig: {e}", path.display()))),
+            .map_err(|e| Error::Settings(format!("{} is invalid: {e}", path.display()))),
         Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(Settings::default()),
         Err(e) => Err(Error::Settings(format!("{}: {e}", path.display()))),
     }
 }
 
-/// Ersetzt die Datei in einem Schritt, damit ein Abbruch sie nicht beschädigt.
-/// Eine von Hand kaputt editierte Datei wird nicht überschrieben.
+/// Replaces the file in one step, so an interruption cannot corrupt it.
+/// A file broken by manual editing is not overwritten.
 pub fn save(path: &Path, settings: &Settings) -> Result<()> {
     load(path)?;
     let write = || -> io::Result<()> {
@@ -157,27 +157,27 @@ mod tests {
             day_end: 19,
             colors: vec![ColorRule {
                 customer_id: 1,
-                customer: "Kunde".into(),
+                customer: "Customer".into(),
                 project_id: None,
                 project: None,
                 color: "#112233".into(),
             }],
             hidden: vec![HiddenActivity {
                 customer_id: 1,
-                customer: "Kunde".into(),
+                customer: "Customer".into(),
                 project_id: Some(2),
-                project: Some("Projekt".into()),
+                project: Some("Project".into()),
             }],
             hidden_services: vec![HiddenService {
                 id: 3,
-                name: "Leistung".into(),
+                name: "Service".into(),
             }],
             favorites: vec![Favorite {
                 label: "Int".into(),
                 customer_id: 1,
-                customer: "Kunde".into(),
+                customer: "Customer".into(),
                 project_id: Some(2),
-                project: Some("Projekt".into()),
+                project: Some("Project".into()),
                 service_id: None,
                 service: None,
             }],
@@ -196,7 +196,7 @@ mod tests {
     fn falls_back_to_config_home() {
         let fallback = Path::new("/cfg/rust-o-clock").join(FILE_NAME);
         assert_eq!(resolve(None, Path::new("/cfg")), fallback);
-        let missing = PathBuf::from("/gibt/es/nicht/app.AppImage");
+        let missing = PathBuf::from("/does/not/exist/app.AppImage");
         assert_eq!(resolve(Some(missing), Path::new("/cfg")), fallback);
     }
 
@@ -227,9 +227,9 @@ mod tests {
     fn broken_file_is_reported_and_kept() {
         let dir = tempfile::tempdir().unwrap();
         let file = dir.path().join(FILE_NAME);
-        fs::write(&file, "{kaputt").unwrap();
+        fs::write(&file, "{broken").unwrap();
         assert!(load(&file).is_err());
         assert!(save(&file, &example()).is_err());
-        assert_eq!(fs::read_to_string(&file).unwrap(), "{kaputt");
+        assert_eq!(fs::read_to_string(&file).unwrap(), "{broken");
     }
 }

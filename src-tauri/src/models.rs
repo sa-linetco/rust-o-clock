@@ -16,7 +16,7 @@ fn yes() -> bool {
 pub struct Customer {
     pub id: i64,
     pub name: String,
-    /// Farbnummer 1–9 aus der Clockodo-Palette.
+    /// Color number 1 to 9 from the Clockodo palette.
     pub color: i64,
     pub active: bool,
     pub billable_default: bool,
@@ -39,7 +39,7 @@ pub struct Service {
     pub active: bool,
 }
 
-/// Zeit- oder Pauschaleintrag. Felder, die nur bei einer Art vorkommen, sind optional.
+/// Time or lump sum entry. Fields that only exist for one kind are optional.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Entry {
     pub id: i64,
@@ -59,7 +59,7 @@ pub struct Entry {
     pub services_name: Option<String>,
 }
 
-/// Ob der Eintrag abrechenbar ist, entscheidet Clockodo nach Kunde und Projekt.
+/// Clockodo decides whether the entry is billable, based on customer and project.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct NewEntry {
     pub customers_id: i64,
@@ -72,8 +72,8 @@ pub struct NewEntry {
     pub time_until: String,
 }
 
-/// Teilaktualisierung: Nicht gesetzte Felder lässt Clockodo unverändert.
-/// `Some(None)` leert ein Feld ausdrücklich.
+/// Partial update: Clockodo leaves fields that are not set unchanged.
+/// `Some(None)` explicitly clears a field.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct EntryChanges {
@@ -119,12 +119,12 @@ pub struct Absence {
     pub sick_note: Option<bool>,
     pub is_half_day: bool,
     pub count_hours: Option<f64>,
-    /// Darf der angemeldete Benutzer sie auch nach der Genehmigung ändern?
+    /// Can the signed-in user change it even after approval?
     #[serde(default)]
     pub manageable: bool,
 }
 
-/// Den Status setzt Clockodo: je nach Rechten beantragt oder gleich genehmigt.
+/// Clockodo sets the status: requested or approved right away, depending on the user's rights.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AbsenceInput {
     #[serde(rename = "type")]
@@ -132,15 +132,15 @@ pub struct AbsenceInput {
     pub date_since: String,
     pub date_until: String,
     pub note: Option<String>,
-    /// Nur bei Krankheit
+    /// Sick days only
     #[serde(skip_serializing_if = "Option::is_none")]
     pub sick_note: Option<bool>,
-    /// Nur bei Überstundenabbau, dort Pflicht: Stunden im ganzen Zeitraum
+    /// Overtime reduction only, and required there: hours in the whole period
     #[serde(skip_serializing_if = "Option::is_none")]
     pub count_hours: Option<f64>,
 }
 
-/// Sollstunden je Wochentag. Bei monatlichem Soll fehlen die Tageswerte.
+/// Target hours per weekday. With monthly targets, the daily values are missing.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct TargetHours {
     pub date_since: String,

@@ -32,7 +32,7 @@
   let search = $state("");
 
   const selected = $derived(options.find((o) => o.value === value));
-  /** Alle Suchwörter müssen vorkommen, die Reihenfolge ist egal. */
+  /** All search words must occur, in any order. */
   const visible = $derived.by(() => {
     const words = search.toLowerCase().split(/\s+/).filter(Boolean);
     return options.filter((o) => words.every((word) => o.label.toLowerCase().includes(word)));

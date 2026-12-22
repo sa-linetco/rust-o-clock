@@ -35,7 +35,7 @@
   const trackPointer = (event: PointerEvent) =>
     (pointer = { x: event.clientX, y: event.clientY });
 
-  /** Tagesspalte unter der Maus. Erst beim Einfügen ermittelt, stimmt so auch nach dem Blättern. */
+  /** Day column under the mouse. Looked up when pasting, so it is right even after changing weeks. */
   function dayUnderPointer(): Day | undefined {
     if (!pointer) return undefined;
     const element = document.elementFromPoint(pointer.x, pointer.y);
@@ -67,7 +67,7 @@
       ArrowLeft: () => app.step(-1),
       ArrowRight: () => app.step(1),
       Escape: () => {
-        // Nimmt das Ausschneiden zurück. Kopiertes bleibt, Esc schließt oft nur die Detailkarte.
+        // Undoes cutting. Copied entries stay, since Esc often just closes the details card.
         if (app.clipboard?.cut) app.clipboard = null;
         app.select(null);
       },

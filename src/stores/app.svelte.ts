@@ -35,13 +35,13 @@ export interface Activity {
   label: string;
 }
 
-/** Vorschlag für die Beschriftung, bis eine eigene eingetragen ist */
+/** Suggested label until the user enters one */
 const defaultLabel = (ref: ActivityRef) => [...(ref.project ?? ref.customer)].slice(0, 3).join("");
 
 class AppStore {
   status = $state<"starting" | "login" | "ready">("starting");
   session = $state<Session | null>(null);
-  /** E-Mail-Adresse aus der .env, falls dort Zugangsdaten stehen */
+  /** Email address from .env, if it contains credentials */
   envUser = $state<string | null>(null);
   master = $state.raw<MasterData>({ customers: [], projects: [], services: [] });
   settings = $state.raw<Settings>({
@@ -61,20 +61,20 @@ class AppStore {
 
   systemDark = $state(false);
 
-  /** Ein Tag der angezeigten Woche */
+  /** A day of the week shown */
   day = $state<Day>(toDay(new Date()));
-  /** Ausgewählte Tagesspalte */
+  /** Selected day column */
   selectedDay = $state<Day | null>(null);
   selectedId = $state<number | null>(null);
-  /** Kopierter oder ausgeschnittener Eintrag. Ausschneiden verschiebt erst beim Einfügen. */
+  /** Copied or cut entry. Cutting only moves the entry when pasting. */
   clipboard = $state.raw<{ entry: Entry; cut: boolean } | null>(null);
-  /** Einträge der angezeigten Woche */
+  /** Entries of the week shown */
   entries = $state.raw<Entry[]>([]);
   /** Eigene Abwesenheiten aller Jahre */
   absences = $state.raw<Absence[]>([]);
-  /** Sollstunden und Feiertage je Jahr, geladen nach Bedarf */
+  /** Target hours and public holidays per year, loaded when needed */
   schedules = $state.raw<Record<number, WorkSchedule>>({});
-  /** Einträge der letzten Wochen für Vorschläge */
+  /** Entries of the last weeks, for suggestions */
   recent = $state.raw<Entry[]>([]);
 
   language = $derived(
@@ -90,11 +90,11 @@ class AppStore {
   });
 
   holidays = $derived(Object.values(this.schedules).flatMap((s) => s.holidays));
-  /** Ohne Einträge, die am Rand in die Nachbarwoche gehören */
+  /** Without entries at the edges that belong to a neighboring week */
   weekEntries = $derived([...this.entriesByDay.values()].flat());
 
   #customers = $derived(new Map(this.master.customers.map((c) => [c.id, c])));
-  /** Alles, worauf gebucht werden kann, auch wenn es in der Auswahl ausgeblendet ist */
+  /** Everything that can be booked on, even if hidden from the selection */
   activities = $derived.by(() => {
     const result: Activity[] = [];
     for (const customer of this.master.customers.filter((c) => c.active)) {
@@ -149,7 +149,7 @@ class AppStore {
     this.status = "login";
   }
 
-  /** Wirft bei abgelehnten Zugangsdaten, damit das Formular den Fehler zeigen kann. */
+  /** Throws on rejected credentials, so the form can show the error. */
   async login(user: string, key: string) {
     const session = await backend.login(user, key);
     this.error = session.keyring_error
@@ -180,7 +180,7 @@ class AppStore {
     await this.refresh();
   }
 
-  /** Lädt Stammdaten, sichtbare Woche und Vorschläge neu. */
+  /** Reloads master data, the visible week and suggestions. */
   async refresh() {
     this.schedules = {};
     try {
@@ -210,7 +210,7 @@ class AppStore {
     }
   }
 
-  /** Um den Jahreswechsel gehören zwei Jahre zur Woche. */
+  /** Around New Year, the week spans two years. */
   async #loadHolidays() {
     const years = new Set([this.week[0], this.week[6]].map((day) => Number(day.slice(0, 4))));
     await Promise.all([...years].map((year) => this.loadSchedule(year)));
@@ -224,7 +224,7 @@ class AppStore {
     }
   }
 
-  /** Neu ohne `id`, sonst Änderung. Wirft, damit das Formular den Fehler zeigen kann. */
+  /** Creates without `id`, updates otherwise. Throws, so the form can show the error. */
   async saveAbsence(absence: AbsenceInput, id?: number) {
     if (id === undefined) await backend.createAbsence(absence);
     else await backend.updateAbsence(id, absence);
@@ -251,7 +251,7 @@ class AppStore {
     this.loading = true;
     try {
       const entries = await backend.listEntries(toUtc(first), toUtc(addDays(last, 1)));
-      // Beim schnellen Blättern zählt nur die letzte Anfrage.
+      // When changing weeks quickly, only the last request counts.
       if (request === this.#request) this.entries = entries;
     } catch (e) {
       if (request === this.#request) this.error = this.describe(e);
@@ -285,7 +285,7 @@ class AppStore {
     await this.refresh();
   }
 
-  /** Verschieben oder Verlängern im Kalender */
+  /** Moving or resizing in the calendar */
   async reschedule(entry: Entry, span: Span) {
     try {
       await this.update(entry.id, toChanges(entry, { ...toForm(entry), ...span }));
@@ -294,7 +294,7 @@ class AppStore {
     }
   }
 
-  /** Tag für neue Einträge, wenn keiner angeklickt wurde */
+  /** Day for new entries when none was clicked */
   get defaultDay(): Day {
     const today = toDay(new Date());
     return this.selectedDay ?? (this.week.includes(today) ? today : this.week[0]);
@@ -305,13 +305,13 @@ class AppStore {
     this.selectedId = id;
   }
 
-  /** Merkt sich den ausgewählten Eintrag. Laufende Uhren und Pauschalen sind ausgenommen. */
+  /** Remembers the selected entry. Running clocks and lump sums are excluded. */
   copy(cut: boolean) {
     const entry = this.entries.find((e) => e.id === this.selectedId);
     if (entry && isEditable(entry)) this.clipboard = { entry, cut };
   }
 
-  /** Fügt zur ursprünglichen Uhrzeit ein, ohne Angabe in die ausgewählte Tagesspalte. */
+  /** Pastes at the original time, into the selected day column unless a day is given. */
   async paste(day: Day | null = this.selectedDay) {
     if (!day || !this.clipboard || this.#pasting) return;
     const { entry, cut } = this.clipboard;
@@ -325,7 +325,7 @@ class AppStore {
       const pasted = cut
         ? await backend.updateEntry(entry.id, toChanges(entry, form))
         : await backend.createEntry(toNewEntry(form, entry));
-      // Weiteres Einfügen legt Kopien an, wie man es von anderen Programmen kennt.
+      // Pasting again creates copies, as in other programs.
       this.clipboard = { entry, cut: false };
       this.select(day, pasted.id);
     } catch (e) {
@@ -365,7 +365,7 @@ class AppStore {
     );
   }
 
-  /** `null` entfernt die eigene Farbe. */
+  /** `null` removes the custom color. */
   setColor(customerId: number, projectId: number | null, color: string | null) {
     const colors = color
       ? withRule(this.settings.colors, {
@@ -379,7 +379,7 @@ class AppStore {
     return this.#saveSettings({ ...this.settings, colors });
   }
 
-  /** Kunde mit oder ohne Projekt, wie er in Auswahllisten erscheint */
+  /** Customer with or without project, as shown in selection lists */
   activity(customerId: number, projectId: number | null): Activity {
     return {
       customerId,
@@ -433,7 +433,7 @@ class AppStore {
     return isHidden(this.settings.hidden, customerId, projectId);
   }
 
-  /** Legt fest, ob Kunden und Projekte in der Auswahl beim Erfassen erscheinen. */
+  /** Sets whether customers and projects are offered when adding entries. */
   setVisible(activities: [customerId: number, projectId: number | null][], visible: boolean) {
     const refs = activities.map(([customerId, projectId]) => this.#ref(customerId, projectId));
     return this.changeSettings({ hidden: setVisible(this.settings.hidden, refs, visible) });
@@ -451,7 +451,7 @@ class AppStore {
     return this.changeSettings({ hidden_services: [...others, ...added] });
   }
 
-  /** Von Administratoren in Clockodo hinterlegt, das Projekt geht dem Kunden vor */
+  /** Set by administrators in Clockodo. The project takes precedence over the customer. */
   billableDefault(customerId: number, projectId: number | null): boolean | undefined {
     const project = this.master.projects.find((p) => p.id === projectId);
     return (project ?? this.#customers.get(customerId))?.billable_default;

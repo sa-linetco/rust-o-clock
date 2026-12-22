@@ -39,7 +39,7 @@ export interface MasterData {
   services: Service[];
 }
 
-/** type 1 ist ein Zeiteintrag, 2 und 3 sind Pauschalen. */
+/** type 1 is a time entry, 2 and 3 are lump sums. */
 export interface Entry {
   id: number;
   type: number;
@@ -69,7 +69,7 @@ export interface NewEntry {
 
 export type EntryChanges = Partial<NewEntry> & { billable?: number };
 
-/** Kunde mit Projekt oder ohne (`null`). Die Namen machen die Konfigurationsdatei lesbar. */
+/** Customer with or without (`null`) a project. The names make the configuration file readable. */
 export interface ActivityRef {
   customer_id: number;
   customer: string;
@@ -81,7 +81,7 @@ export interface ColorRule extends ActivityRef {
   color: string;
 }
 
-/** Knopf im Formular, der Kunde, Projekt und auf Wunsch die Leistung einträgt */
+/** Button in the form that fills in customer, project and optionally the service */
 export interface Favorite extends ActivityRef {
   label: string;
   service_id: number | null;
@@ -96,7 +96,7 @@ export interface Settings {
   day_start: number;
   day_end: number;
   colors: ColorRule[];
-  /** In der Auswahl beim Erfassen ausgeblendet */
+  /** Hidden from the selection when adding entries */
   hidden: ActivityRef[];
   hidden_services: { id: number; name: string }[];
   favorites: Favorite[];
@@ -109,11 +109,11 @@ export interface BackendError {
 
 export interface Absence {
   id: number;
-  /** Arten nach Clockodo, siehe `absenceTypes` in den Übersetzungen */
+  /** Types as in Clockodo, see `absenceTypes` in the translations */
   type: number;
   date_since: string;
   date_until: string;
-  /** 0 beantragt, 1 genehmigt, 2 abgelehnt, 3 und 4 zurückgezogen */
+  /** 0 requested, 1 approved, 2 declined, 3 and 4 withdrawn */
   status: number;
   note: string | null;
   sick_note: boolean | null;

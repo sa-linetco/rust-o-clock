@@ -1,6 +1,6 @@
 import type { ColorRule, Customer } from "../types";
 
-/** Kundenfarben 1–9 aus Clockodo, angenähert. */
+/** Customer colors 1 to 9 from Clockodo, approximated. */
 const CLOCKODO_COLORS = [
   "#e4572e",
   "#f2b417",
@@ -44,7 +44,7 @@ export function withoutRule(
   return rules.filter((rule) => !matches(rule, customerId, projectId));
 }
 
-/** Gibt "#rrggbb" zurück oder null, wenn die Eingabe keine Farbe ist. */
+/** Returns "#rrggbb", or null if the input is not a color. */
 export function normalizeHex(input: string): string | null {
   const hex = input.trim().replace(/^#/, "").toLowerCase();
   if (/^[0-9a-f]{6}$/.test(hex)) return `#${hex}`;
@@ -54,7 +54,7 @@ export function normalizeHex(input: string): string | null {
 
 const channels = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 
-/** Relative Helligkeit nach WCAG */
+/** Relative luminance according to WCAG */
 function luminance(hex: string): number {
   const [r, g, b] = channels(hex).map((channel) => {
     const value = channel / 255;
@@ -68,15 +68,15 @@ function contrast(a: string, b: string): number {
   return (light + 0.05) / (dark + 0.05);
 }
 
-/** Schwarz oder Weiß, je nachdem was auf der Farbe besser lesbar ist */
+/** Black or white, whichever is more readable on the color */
 export function textColorOn(hex: string): string {
   return contrast(hex, "#000000") > contrast(hex, "#ffffff") ? "#000000" : "#ffffff";
 }
 
-/** Darunter verschwimmt ein Farbbalken mit dem Hintergrund. Alle Vorgaben liegen darüber. */
+/** Below this, a color bar blends into the background. All presets are above it. */
 const MIN_CONTRAST = 1.8;
 
-/** Hellt fast schwarze Farben im Dark Mode auf und dunkelt fast weiße im Light Mode ab. */
+/** Lightens almost black colors in dark mode and darkens almost white ones in light mode. */
 export function visibleOn(hex: string, dark: boolean): string {
   const background = dark ? "#0a0a0a" : "#ffffff";
   const target = dark ? 255 : 0;

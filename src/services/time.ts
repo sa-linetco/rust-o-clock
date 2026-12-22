@@ -1,4 +1,4 @@
-/** Ein Kalendertag in lokaler Zeit als "YYYY-MM-DD". */
+/** A calendar day in local time as "YYYY-MM-DD". */
 export type Day = string;
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -39,7 +39,7 @@ export function formatTime(minutes: number): string {
   return `${pad(Math.floor(m / 60))}:${pad(m % 60)}`;
 }
 
-/** Versteht "9", "930", "0930", "9:30" und "9.30". */
+/** Understands "9", "930", "0930", "9:30" and "9.30". */
 export function parseTime(input: string): number | null {
   const match = /^(\d{1,2})(?:[:.]?(\d{2}))?$/.exec(input.trim());
   if (!match) return null;
@@ -52,7 +52,7 @@ export function formatDuration(minutes: number): string {
   return `${Math.floor(minutes / 60)}:${pad(minutes % 60)}`;
 }
 
-/** Versteht "1:30", "1,5", "2" (Stunden) und "45m". */
+/** Understands "1:30", "1,5", "2" (hours) and "45m". */
 export function parseDuration(input: string): number | null {
   const text = input.trim().toLowerCase();
   let match = /^(\d{1,2}):([0-5]\d)$/.exec(text);
@@ -70,7 +70,7 @@ export function formatDate(day: Day): string {
   return `${d}.${m}.${y}`;
 }
 
-/** Versteht "20.12.2026", "20.12.26", "20.12." und "2026-12-20". */
+/** Understands "20.12.2026", "20.12.26", "20.12." and "2026-12-20". */
 export function parseDate(input: string, currentYear: number): Day | null {
   const text = input.trim();
   const iso = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(text);

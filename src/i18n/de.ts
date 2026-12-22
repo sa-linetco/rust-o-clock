@@ -3,7 +3,7 @@ export const de = {
   close: "Schließen",
   cancel: "Abbrechen",
   save: "Speichern",
-  // Anmeldung
+  // Sign-in
   loginTitle: "Mit Clockodo verbinden",
   loginHint: "Den API-Schlüssel findest du in Clockodo unter „Persönliche Daten“.",
   email: "E-Mail-Adresse",
@@ -12,7 +12,7 @@ export const de = {
   connect: "Verbinden",
   connecting: "Verbindung wird geprüft …",
   retry: "Erneut versuchen",
-  // Übersicht
+  // Overview
   today: "Heute",
   previousWeek: "Vorherige Woche",
   nextWeek: "Nächste Woche",
@@ -28,7 +28,7 @@ export const de = {
   delete: "Löschen",
   deleteTitle: "Eintrag löschen?",
   deleteHint: "Der Eintrag wird in Clockodo endgültig gelöscht.",
-  // Formular
+  // Form
   editEntry: "Eintrag bearbeiten",
   recent: "Zuletzt verwendet",
   customerProject: "Kunde und Projekt",
@@ -44,7 +44,7 @@ export const de = {
   noMatches: "Nichts gefunden.",
   nextDayHint: "Endet am Folgetag.",
   fillAll: "Bitte Kunde, Leistung, Datum, Start und Ende ausfüllen.",
-  // Abwesenheiten
+  // Absences
   /** Reihenfolge wie die Nummern in Clockodo, beginnend bei 1 */
   absenceTypes: [
     "Urlaub",
@@ -85,7 +85,7 @@ export const de = {
   deleteAbsenceHint: "Die Abwesenheit wird auch in Clockodo entfernt.",
   fillAbsence: "Bitte einen gültigen Zeitraum angeben, bei Überstundenabbau auch die Stunden.",
   errorAbsenceCollision: "In diesem Zeitraum ist schon eine Abwesenheit eingetragen.",
-  // Einstellungen
+  // Settings
   account: "Konto",
   logout: "Abmelden",
   language: "Sprache",
@@ -126,7 +126,7 @@ export const de = {
   customColor: "Eigene Farbe (Hex)",
   resetColor: "Kundenfarbe verwenden",
   settingsFile: "Gespeichert in",
-  // Fehler
+  // Errors
   errorUnauthorized: "Clockodo hat die Zugangsdaten abgelehnt.",
   errorNetwork: "Clockodo ist nicht erreichbar. Prüfe die Internetverbindung.",
   errorKeyring: "Der System-Schlüsselbund ist nicht verfügbar. Die Anmeldung gilt nur bis zum Beenden.",

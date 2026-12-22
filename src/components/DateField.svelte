@@ -14,7 +14,7 @@
   }: { id: string; value: string; onchange?: () => void } = $props();
 
   let open = $state(false);
-  /** Per Tastatur geöffnet springt der Fokus in den Kalender, sonst tippt man einfach weiter. */
+  /** Opened from the keyboard, focus moves into the calendar. Otherwise typing just continues. */
   let focusCalendar = $state(false);
   let field = $state<HTMLElement>();
   let input = $state<HTMLInputElement | null>(null);
@@ -28,7 +28,7 @@
     return new CalendarDate(year, month, date);
   }
 
-  /** Gezeigter Monat, folgt dem eingetippten Datum */
+  /** Month shown, follows the typed date */
   let placeholder = $state.raw(toCalendar(today));
   $effect(() => {
     if (day) placeholder = toCalendar(day);
@@ -39,11 +39,11 @@
     open = true;
   }
 
-  /** Der Kalender selbst würde den Knopf für den vorigen Monat fokussieren. */
+  /** The calendar itself would focus the previous month button. */
   function onOpenAutoFocus(event: Event) {
     event.preventDefault();
     if (!focusCalendar) return;
-    // Erst im nächsten Frame sind die Tage aufgebaut.
+    // The days only exist from the next frame on.
     requestAnimationFrame(() =>
       content?.querySelector<HTMLElement>('[data-bits-day][tabindex="0"]')?.focus(),
     );

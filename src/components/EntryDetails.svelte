@@ -31,7 +31,7 @@
   }: {
     entry: Entry;
     anchor: HTMLElement;
-    /** Bei Bedienung per Tastatur springt der Fokus in die Karte. */
+    /** With keyboard use, focus moves into the card. */
     focus: boolean;
     onclose: () => void;
   } & EntryActions = $props();
@@ -44,7 +44,7 @@
   ]);
 
   function run(action: (entry: Entry) => void) {
-    // Erst übergeben: Nach dem Schließen gibt es `entry` hier nicht mehr.
+    // Hand over first: after closing, `entry` is gone here.
     action(entry);
     onclose();
   }

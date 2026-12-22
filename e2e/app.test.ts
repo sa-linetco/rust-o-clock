@@ -14,7 +14,7 @@ const SCREENSHOTS = "e2e/screenshots";
 const mock = new MockClockodo();
 const today = toDay(new Date());
 const lastWeek = weekOf(addDays(today, -7), true);
-// Die App legt ihre Konfiguration neben diese (nicht vorhandene) AppImage-Datei.
+// The app stores its configuration next to this (non-existent) AppImage file.
 const appDir = mkdtempSync(join(tmpdir(), "rust-o-clock-"));
 const configFile = join(appDir, "rust-o-clock.config.json");
 
@@ -51,7 +51,7 @@ const button = (label: string) =>
   app.$(`//button[normalize-space()="${label}" or @aria-label="${label}"]`);
 const rows = () => app.$$('[data-testid="entry"]');
 const rowWith = (text: string) => app.$(`//*[@data-testid="entry"][.//*[contains(@title, "${text}")]]`);
-/** Direkt vom X-Server, weil der WebKit-Treiber bei ruhender Seite hängen bleiben kann. */
+/** Straight from the X server, because the WebKit driver can hang on an idle page. */
 const screenshot = (name: string) =>
   execFileSync("import", ["-window", "rust-o-clock", `${SCREENSHOTS}/${name}.png`]);
 
@@ -82,7 +82,7 @@ beforeAll(async () => {
     projects_id: 11,
     services_id: 101,
     billable: 1,
-    text: "Startseite gebaut",
+    text: "Built landing page",
     time_since: toUtc(today, 8 * 60),
     time_until: toUtc(today, 10 * 60),
   });
@@ -90,13 +90,13 @@ beforeAll(async () => {
     customers_id: 2,
     services_id: 102,
     billable: 0,
-    text: "Samstagseinsatz",
+    text: "Saturday shift",
     time_since: toUtc(lastWeek[5], 17 * 60),
     time_until: toUtc(lastWeek[5], 18 * 60 + 30),
   });
   const url = await mock.listen();
   const log = openSync(`${SCREENSHOTS}/app.log`, "w");
-  // Eigene Prozessgruppe, damit am Ende auch Treiber und App beendet werden.
+  // Own process group, so the driver and the app are stopped at the end as well.
   driver = spawn("tauri-driver", [], {
     // Output of the driver and the app, uploaded as a CI artifact to investigate failures
     stdio: ["ignore", log, log],
@@ -139,36 +139,36 @@ afterAll(async () => {
   mock.close();
 });
 
-test("lehnt falsche Zugangsdaten ab und meldet mit richtigen an", async () => {
+test("rejects wrong credentials and signs in with correct ones", async () => {
   await app.$("#email").waitForDisplayed();
   await app.$("#email").setValue(USER);
-  await app.$("#key").setValue("falsch");
+  await app.$("#key").setValue("wrong");
   await app.keys(Key.Enter);
   await app.$("[role=alert]").waitForDisplayed();
-  screenshot("anmeldung");
+  screenshot("login");
 
   await app.$("#key").setValue(KEY);
   await app.keys(Key.Enter);
-  await rowWith("Startseite gebaut").waitForDisplayed();
+  await rowWith("Built landing page").waitForDisplayed();
   expect(await app.$("[role=alert]").isExisting()).toBe(false);
 });
 
-test("legt per Tastatur einen Eintrag an", async () => {
+test("creates an entry with the keyboard", async () => {
   await app.keys("n");
   await app.$("[role=dialog]").waitForDisplayed();
   expect(await app.$("#start").getValue()).toBe("10:00");
-  await pick("activity", "umz beta");
-  await pick("service", "berat");
-  await fill("text", "Umzug geplant");
+  await pick("activity", "migr acme");
+  await pick("service", "consult");
+  await fill("text", "Planned migration");
   await fill("duration", "1,5");
   await app.$("#text").click();
   expect(await app.$("#end").getValue()).toBe("11:30");
-  screenshot("formular");
+  screenshot("form");
   await app.keys([Key.Ctrl, Key.Enter]);
   await dialogClosed();
 
-  await rowWith("Umzug geplant").waitForDisplayed();
-  const created = mock.entries.find((e) => e.text === "Umzug geplant")!;
+  await rowWith("Planned migration").waitForDisplayed();
+  const created = mock.entries.find((e) => e.text === "Planned migration")!;
   expect(created).toMatchObject({
     customers_id: 2,
     projects_id: 21,
@@ -180,18 +180,18 @@ test("legt per Tastatur einen Eintrag an", async () => {
   expect(await app.$('[data-testid="week-total"]').getText()).toBe("3:30");
 });
 
-test("bearbeitet einen Eintrag", async () => {
-  await menu("Umzug geplant", "Bearbeiten");
+test("edits an entry", async () => {
+  await menu("Planned migration", "Bearbeiten");
   await app.$("#end").waitForDisplayed();
   await fill("end", "1115");
   await button("Speichern").click();
   await dialogClosed();
   await rowWith("10:00–11:15").waitForDisplayed();
-  expect(mock.entries.find((e) => e.text === "Umzug geplant")!.time_until).toBe(toUtc(today, 675));
+  expect(mock.entries.find((e) => e.text === "Planned migration")!.time_until).toBe(toUtc(today, 675));
 });
 
-test("dupliziert einen Eintrag im Anschluss an den letzten", async () => {
-  await menu("Startseite gebaut", "Duplizieren");
+test("duplicates an entry after the last one", async () => {
+  await menu("Built landing page", "Duplizieren");
   await app.$("#start").waitForDisplayed();
   expect(await app.$("#start").getValue()).toBe("11:15");
   expect(await app.$("#end").getValue()).toBe("13:15");
@@ -200,22 +200,22 @@ test("dupliziert einen Eintrag im Anschluss an den letzten", async () => {
   await app.waitUntil(async () => (await rows().length) === 3);
 });
 
-test("zeigt Fehler von Clockodo im Formular", async () => {
+test("shows errors from Clockodo in the form", async () => {
   await app.keys("n");
-  const suggestion = app.$('//button[@data-testid="suggestion"][contains(., "Umzug geplant")]');
+  const suggestion = app.$('//button[@data-testid="suggestion"][contains(., "Planned migration")]');
   await suggestion.waitForDisplayed();
   await suggestion.click();
-  await fill("text", "abgelehnt");
+  await fill("text", "rejected");
   await fill("end", "1400");
   await button("Speichern").click();
   const error = app.$("[role=dialog] [role=alert]");
   await error.waitForDisplayed();
-  expect(await error.getText()).toBe("Zeitraum gesperrt");
+  expect(await error.getText()).toBe("Period locked");
   await button("Abbrechen").click();
   await dialogClosed();
 });
 
-test("löscht erst nach Rückfrage", async () => {
+test("deletes only after confirmation", async () => {
   await menu("11:15–13:15", "Löschen");
   await app.$("[role=alertdialog]").waitForDisplayed();
   await button("Abbrechen").click();
@@ -229,8 +229,8 @@ test("löscht erst nach Rückfrage", async () => {
   expect(mock.entries).toHaveLength(3);
 });
 
-test("speichert Farben je Kunde und Projekt neben dem AppImage", async () => {
-  await rowWith("Startseite gebaut").$('button[aria-label^="Farbe ändern"]').click();
+test("stores colors per customer and project next to the AppImage", async () => {
+  await rowWith("Built landing page").$('button[aria-label^="Farbe ändern"]').click();
   const hex = app.$('input[aria-label="Eigene Farbe (Hex)"]');
   await hex.waitForDisplayed();
   await hex.setValue("#123456");
@@ -239,16 +239,16 @@ test("speichert Farben je Kunde und Projekt neben dem AppImage", async () => {
 
   await button("Einstellungen").click();
   await button("Kunden und Projekte").click();
-  await app.$('button[aria-label="Farbe ändern: Alpha GmbH / Support"]').click();
+  await app.$('button[aria-label="Farbe ändern: Northwind Ltd / Support"]').click();
   await app.$('button[aria-label="#8bc34a"]').click();
   await app.$('button[aria-label="#8bc34a"]').waitForExist({ reverse: true });
-  screenshot("einstellungen");
+  screenshot("settings");
   await app.keys(Key.Escape);
   await dialogClosed();
 
   expect(JSON.parse(readFileSync(configFile, "utf8")).colors).toEqual([
-    { customer_id: 1, customer: "Alpha GmbH", project_id: 11, project: "Webseite", color: "#123456" },
-    { customer_id: 1, customer: "Alpha GmbH", project_id: 12, project: "Support", color: "#8bc34a" },
+    { customer_id: 1, customer: "Northwind Ltd", project_id: 11, project: "Website", color: "#123456" },
+    { customer_id: 1, customer: "Northwind Ltd", project_id: 12, project: "Support", color: "#8bc34a" },
   ]);
 });
 
@@ -258,12 +258,12 @@ const hours = async () => {
   return [labels[0], labels.at(-1)];
 };
 
-test("blendet Kunden und Projekte in der Auswahl aus", async () => {
+test("hides customers and projects from the selection", async () => {
   const offered = async () => {
     await app.keys("n");
     await app.$("#activity").click();
     await app.$("[data-slot=command-input]").waitForDisplayed();
-    // Nicht getText: Das liefert während der Einblendung noch leere Texte.
+    // Not getText: it still returns empty texts while the list fades in.
     const labels = await app.execute(() =>
       [...document.querySelectorAll("[data-slot=command-item]")].map((e) => e.textContent!.trim()),
     );
@@ -277,16 +277,16 @@ test("blendet Kunden und Projekte in der Auswahl aus", async () => {
 
   await button("Einstellungen").click();
   await button("Kunden und Projekte").click();
-  await toggle("Alpha GmbH / Support");
-  await toggle("Beta AG");
-  screenshot("auswahlliste");
+  await toggle("Northwind Ltd / Support");
+  await toggle("Acme Inc");
+  screenshot("hidden-items");
   await app.keys(Key.Escape);
   await dialogClosed();
-  expect(await offered()).toEqual(["Alpha GmbH", "Alpha GmbH / Webseite"]);
-  // Vorhandene Einträge bleiben sichtbar und behalten beim Bearbeiten ihr Projekt.
-  await menu("Umzug geplant", "Bearbeiten");
+  expect(await offered()).toEqual(["Northwind Ltd", "Northwind Ltd / Website"]);
+  // Existing entries stay visible and keep their project when edited.
+  await menu("Planned migration", "Bearbeiten");
   await app.$("#activity").waitForDisplayed();
-  expect(await app.$("#activity").getProperty("textContent")).toContain("Beta AG / Umzug");
+  expect(await app.$("#activity").getProperty("textContent")).toContain("Acme Inc / Migration");
   await app.keys(Key.Escape);
   await dialogClosed();
 
@@ -298,49 +298,49 @@ test("blendet Kunden und Projekte in der Auswahl aus", async () => {
   expect(await offered()).toHaveLength(6);
 });
 
-test("füllt Kunde, Projekt und Leistung über Favoriten mit eigener Beschriftung", async () => {
+test("fills in customer, project and service from favorites with custom labels", async () => {
   await button("Einstellungen").click();
   await button("Favoriten").click();
   await pick("favorite-add", "support");
-  await pick("favorite-add", "umzug");
-  const label = app.$('input[aria-label="Beschriftung: Alpha GmbH / Support"]');
-  await label.setValue("Hilfe");
-  await pick("favorite-service-0", "berat");
+  await pick("favorite-add", "migration");
+  const label = app.$('input[aria-label="Beschriftung: Northwind Ltd / Support"]');
+  await label.setValue("Help");
+  await pick("favorite-service-0", "consult");
   await app.pause(200);
-  screenshot("favoriten");
+  screenshot("favorites");
   await app.keys(Key.Escape);
   await dialogClosed();
   expect(JSON.parse(readFileSync(configFile, "utf8")).favorites).toMatchObject([
-    { label: "Hilfe", customer_id: 1, project_id: 12, service_id: 102, service: "Beratung" },
-    { label: "Umz", customer_id: 2, project_id: 21, service_id: null },
+    { label: "Help", customer_id: 1, project_id: 12, service_id: 102, service: "Consulting" },
+    { label: "Mig", customer_id: 2, project_id: 21, service_id: null },
   ]);
 
   await app.keys("n");
   const favorite = (name: string) => app.$(`//button[@data-testid="favorite"][.="${name}"]`);
-  await favorite("Hilfe").waitForDisplayed();
-  expect(await favorite("Hilfe").getAttribute("aria-pressed")).toBe("false");
-  expect((await favorite("Hilfe").getCSSProperty("background-color")).parsed.hex).toBe("#8bc34a");
-  await favorite("Hilfe").click();
-  expect(await favorite("Hilfe").getAttribute("aria-pressed")).toBe("true");
-  expect(await app.$("#activity").getProperty("textContent")).toContain("Alpha GmbH / Support");
-  expect(await app.$("#service").getProperty("textContent")).toContain("Beratung");
+  await favorite("Help").waitForDisplayed();
+  expect(await favorite("Help").getAttribute("aria-pressed")).toBe("false");
+  expect((await favorite("Help").getCSSProperty("background-color")).parsed.hex).toBe("#8bc34a");
+  await favorite("Help").click();
+  expect(await favorite("Help").getAttribute("aria-pressed")).toBe("true");
+  expect(await app.$("#activity").getProperty("textContent")).toContain("Northwind Ltd / Support");
+  expect(await app.$("#service").getProperty("textContent")).toContain("Consulting");
   await app.pause(200);
-  screenshot("favorit-gewaehlt");
+  screenshot("favorite-selected");
 
-  // Ohne hinterlegte Leistung bleibt die bisherige stehen.
-  await favorite("Umz").click();
-  expect(await favorite("Hilfe").getAttribute("aria-pressed")).toBe("false");
-  expect(await app.$("#activity").getProperty("textContent")).toContain("Beta AG / Umzug");
-  expect(await app.$("#service").getProperty("textContent")).toContain("Beratung");
+  // Without a stored service, the current one stays.
+  await favorite("Mig").click();
+  expect(await favorite("Help").getAttribute("aria-pressed")).toBe("false");
+  expect(await app.$("#activity").getProperty("textContent")).toContain("Acme Inc / Migration");
+  expect(await app.$("#service").getProperty("textContent")).toContain("Consulting");
   await app.keys(Key.Escape);
   await dialogClosed();
 });
 
-test("blendet Leistungen in der Auswahl aus", async () => {
+test("hides services from the selection", async () => {
   await button("Einstellungen").click();
   await button("Leistungen").click();
-  await app.$('input[aria-label="In Auswahl zeigen: Beratung"]').click();
-  screenshot("leistungen");
+  await app.$('input[aria-label="In Auswahl zeigen: Consulting"]').click();
+  screenshot("services");
   await app.keys(Key.Escape);
   await dialogClosed();
 
@@ -350,15 +350,15 @@ test("blendet Leistungen in der Auswahl aus", async () => {
   const labels = await app.execute(() =>
     [...document.querySelectorAll("[data-slot=command-item]")].map((e) => e.textContent!.trim()),
   );
-  expect(labels).toEqual(["Entwicklung"]);
+  expect(labels).toEqual(["Development"]);
   await app.keys(Key.Escape);
   await app.$("[data-slot=command-input]").waitForExist({ reverse: true });
 
-  // Lange Namen sind in der Kundenliste vollständig zu lesen.
+  // Long names are fully readable in the customer list.
   await app.$("#activity").click();
   await app.$("[data-slot=command-input]").waitForDisplayed();
   await app.pause(200);
-  screenshot("kundenliste");
+  screenshot("customer-list");
   const cutOff = await app.execute(
     () =>
       [...document.querySelectorAll("[data-slot=command-item] span")].filter(
@@ -372,32 +372,32 @@ test("blendet Leistungen in der Auswahl aus", async () => {
   await dialogClosed();
 });
 
-test("zeigt Montag bis Freitag und das Wochenende nur mit Buchungen", async () => {
+test("shows Monday to Friday, and the weekend only with bookings", async () => {
   await app.keys("t");
-  // Läuft der Test am Wochenende, ist der heutige Tag gebucht und damit zusätzlich sichtbar.
+  // When the test runs on a weekend, today has bookings and is visible as well.
   const isWeekend = [0, 6].includes(new Date().getDay());
   expect(await columns()).toBe(isWeekend ? 6 : 5);
   expect(await hours()).toEqual(["06:00", "16:00"]);
-  // Auch die Uhrzeit am Ende des Zeitraums ist ganz im Fenster.
+  // The time at the end of the range is fully inside the window, too.
   const endVisible = await app.execute(() => {
     const labels = document.querySelectorAll('[data-testid="hour"]');
     return labels[labels.length - 1].getBoundingClientRect().bottom <= window.innerHeight;
   });
   expect(endVisible).toBe(true);
-  screenshot("woche");
+  screenshot("week");
 
   await app.keys(Key.ArrowLeft);
-  await rowWith("Samstagseinsatz").waitForDisplayed();
+  await rowWith("Saturday shift").waitForDisplayed();
   expect(await columns()).toBe(6);
   expect(await app.$(`[data-testid="column-${lastWeek[5]}"]`).isExisting()).toBe(true);
-  // Die Buchung bis 18:30 erweitert den Zeitraum.
+  // The booking until 18:30 extends the range.
   expect(await hours()).toEqual(["06:00", "19:00"]);
-  screenshot("wochenende");
+  screenshot("weekend");
   await app.keys("t");
-  await rowWith("Startseite gebaut").waitForDisplayed();
+  await rowWith("Built landing page").waitForDisplayed();
 });
 
-/** Bildschirmposition einer Uhrzeit bei sichtbarem Zeitraum von 06:00 bis 16:00 */
+/** Screen position of a time with the visible range from 06:00 to 16:00 */
 async function point(day: string, hour: number) {
   const column = app.$(`[data-testid="column-${day}"]`);
   const [{ x, y }, { width, height }] = [await column.getLocation(), await column.getSize()];
@@ -405,21 +405,21 @@ async function point(day: string, hour: number) {
 }
 
 async function clickAt(day: string, hour: number, times = 1) {
-  // Abstand zum vorigen Klick, sonst zählt der Browser beide zusammen.
+  // Gap to the previous click, otherwise the browser counts both together.
   await app.pause(600);
   const pointer = app.action("pointer").move({ ...(await point(day, hour)), origin: "viewport" });
   for (let i = 0; i < times; i++) pointer.down().up();
   await pointer.perform();
 }
 
-test("zeigt unter der Maus die Startzeit und legt dort per Klick an", async () => {
+test("previews the start time under the mouse and creates an entry there on click", async () => {
   await app.action("pointer").move({ ...(await point(today, 13.3)), origin: "viewport" }).perform();
   const preview = app.$('[data-testid="slot-preview"]');
   await preview.waitForDisplayed();
   expect(await preview.getProperty("textContent")).toMatch(/^\s*Start\s+13:15\s*$/);
-  screenshot("vorschau");
+  screenshot("preview");
 
-  // Auch wer aus Gewohnheit doppelt klickt, behält das Formular offen.
+  // Double clicking out of habit keeps the form open, too.
   for (const times of [1, 2]) {
     await clickAt(today, 13.3, times);
     await app.$("#start").waitForDisplayed();
@@ -431,35 +431,35 @@ test("zeigt unter der Maus die Startzeit und legt dort per Klick an", async () =
   }
 });
 
-/** Ein Werktag derselben Woche, der nicht heute ist */
+/** A workday of the same week that is not today */
 const otherDay = weekOf(today, true).slice(0, 5).find((day) => day !== today)!;
 
-test("zeigt per Klick eine Detailkarte und lässt den Eintrag ausgewählt", async () => {
+test("shows a details card on click and keeps the entry selected", async () => {
   await clickAt(today, 9);
   const details = app.$('[data-testid="details"]');
   await details.waitForDisplayed();
   const text = await details.getText();
-  for (const part of ["Alpha GmbH", "Webseite", "Entwicklung", "Startseite gebaut", "2:00 h"])
+  for (const part of ["Northwind Ltd", "Website", "Development", "Built landing page", "2:00 h"])
     expect(text).toContain(part);
   expect(text).toContain("08:00 – 10:00 Uhr");
   await app.pause(200);
-  screenshot("auswahl");
+  screenshot("selection");
 
-  // Ein Klick daneben schließt nur die Karte und wählt die Spalte.
+  // A click next to it only closes the card and selects the column.
   await clickAt(otherDay, 14);
   await details.waitForExist({ reverse: true });
   expect(await app.$("[role=dialog]").isExisting()).toBe(false);
 });
 
-test("kopiert und verschiebt mit Strg+C, Strg+X und Strg+V in die Spalte unter der Maus oder die gewählte", async () => {
-  const matching = () => mock.entries.filter((e) => e.text === "Startseite gebaut");
+test("copies and moves with Ctrl+C, Ctrl+X and Ctrl+V into the column under the mouse or the selected one", async () => {
+  const matching = () => mock.entries.filter((e) => e.text === "Built landing page");
   const original = matching()[0].id;
   const blocks = (day: string) =>
     app.$$(`[data-testid="column-${day}"] [data-testid="entry"]`).length;
 
   await clickAt(today, 9);
   await app.keys([Key.Ctrl, "c"]);
-  // Eingefügt wird ohne Klick in die Spalte unter der Maus.
+  // Pasting goes into the column under the mouse, without a click.
   await app.keys(Key.Escape);
   await app.action("pointer").move({ ...(await point(otherDay, 14)), origin: "viewport" }).perform();
   await app.keys([Key.Ctrl, "v"]);
@@ -473,7 +473,7 @@ test("kopiert und verschiebt mit Strg+C, Strg+X und Strg+V in die Spalte unter d
     services_id: 101,
   });
 
-  // Die Kopie ist ausgewählt. Ausschneiden allein ändert in Clockodo nichts.
+  // The copy is selected. Cutting alone changes nothing in Clockodo.
   await app.keys([Key.Ctrl, "x"]);
   expect(matching()).toHaveLength(2);
   await app.$(`[data-testid="day-${today}"] button`).click();
@@ -482,7 +482,7 @@ test("kopiert und verschiebt mit Strg+C, Strg+X und Strg+V in die Spalte unter d
   expect(matching()).toHaveLength(2);
   expect(copy.time_since).toBe(toUtc(today, 480));
 
-  // Esc hebt auch die Auswahl der Tagesspalte auf.
+  // Esc also clears the selected day column.
   const header = app.$(`[data-testid="day-${otherDay}"] button`);
   await header.click();
   expect(await header.getAttribute("aria-pressed")).toBe("true");
@@ -494,7 +494,7 @@ test("kopiert und verschiebt mit Strg+C, Strg+X und Strg+V in die Spalte unter d
   await app.waitUntil(async () => (await blocks(today)) === 2);
 });
 
-/** Zieht mit der Maus, Angaben in Stunden. */
+/** Drags with the mouse, times in hours. */
 async function dragMouse(day: string, from: number, toDay: string, to: number) {
   const [start, end] = [await point(day, from), await point(toDay, to)];
   await app
@@ -507,8 +507,8 @@ async function dragMouse(day: string, from: number, toDay: string, to: number) {
     .perform();
 }
 
-test("verschiebt und verlängert Einträge mit der Maus", async () => {
-  const entry = () => mock.entries.find((e) => e.text === "Startseite gebaut")!;
+test("moves and resizes entries with the mouse", async () => {
+  const entry = () => mock.entries.find((e) => e.text === "Built landing page")!;
   const other = otherDay;
 
   await dragMouse(today, 9, other, 11.5);
@@ -520,20 +520,20 @@ test("verschiebt und verlängert Einträge mit der Maus", async () => {
     projects_id: 11,
   });
 
-  // Untere Kante: 12:30 auf 13:15, danach obere Kante: 10:30 auf 11:00
+  // Bottom edge: 12:30 to 13:15, then top edge: 10:30 to 11:00
   await dragMouse(other, 12.47, other, 13.22);
   await rowWith("10:30–13:15").waitForDisplayed();
   await dragMouse(other, 10.53, other, 11.03);
   await rowWith("11:00–13:15").waitForDisplayed();
   expect(await app.$("[role=dialog]").isExisting()).toBe(false);
 
-  // Zurück für die folgenden Tests
+  // Back for the following tests
   await dragMouse(other, 12, today, 9);
   await rowWith("08:00–10:15").waitForDisplayed();
   expect(entry().time_since).toBe(toUtc(today, 480));
 });
 
-test("zieht im leeren Raster einen Zeitraum auf", async () => {
+test("draws a range in the empty grid", async () => {
   await dragMouse(today, 13.1, today, 14.6);
   await app.$("#start").waitForDisplayed();
   expect(await app.$("#start").getValue()).toBe("13:00");
@@ -542,7 +542,7 @@ test("zieht im leeren Raster einen Zeitraum auf", async () => {
   await dialogClosed();
 });
 
-test("wählt ein Datum im Kalender aus", async () => {
+test("picks a date in the calendar", async () => {
   const calendar = app.$('[data-testid="calendar-popover"]');
   const dayButton = (day: string) =>
     app.$(`[data-testid="calendar-popover"] [data-bits-day][data-value="${day}"]:not([data-outside-month])`);
@@ -554,8 +554,8 @@ test("wählt ein Datum im Kalender aus", async () => {
   await app.$("#absence-to").click();
   await dayButton(week[1]).waitForDisplayed();
   await app.pause(200);
-  screenshot("datum");
-  // Beim Tippen folgt der Kalender, Esc schließt nur ihn.
+  screenshot("date");
+  // The calendar follows typing, and Esc only closes it.
   await fill("absence-to", "15.3.2027");
   await dayButton("2027-03-15").waitForExist();
   await app.keys(Key.Escape);
@@ -568,7 +568,7 @@ test("wählt ein Datum im Kalender aus", async () => {
   await calendar.waitForExist({ reverse: true });
   expect(await app.$("#absence-to").getValue()).toBe("18.03.2027");
 
-  // Mit der Tastatur: Pfeil runter öffnet, Pfeil rechts wählt den Folgetag.
+  // With the keyboard: arrow down opens it, arrow right picks the next day.
   await app.keys(Key.ArrowDown);
   await calendar.waitForDisplayed();
   await app.pause(200);
@@ -580,13 +580,13 @@ test("wählt ein Datum im Kalender aus", async () => {
   await dialogClosed();
 });
 
-test("trägt Abwesenheiten ein, ändert und löscht sie", async () => {
+test("adds, changes and deletes absences", async () => {
   const week = weekOf(today, true);
   const bar = (text: string) => app.$(`//*[@data-testid="absence"][contains(., "${text}")]`);
   const card = (label: string) =>
     app.$(`[data-testid="absence-details"] button[aria-label="${label}"]`);
 
-  // Überstundenabbau: Die Stunden folgen den gewählten Tagen.
+  // Overtime reduction: the hours follow the chosen days.
   await button("Abwesenheit").click();
   await app.$("#absence-from").waitForDisplayed();
   await button("Überstundenabbau").click();
@@ -599,7 +599,7 @@ test("trägt Abwesenheiten ein, ändert und löscht sie", async () => {
   await app.$("#absence-note").click();
   await app.waitUntil(async () => (await hours.getValue()) === "14");
   await app.pause(200);
-  screenshot("abwesenheit");
+  screenshot("absence");
   await button("Speichern").click();
   await dialogClosed();
   await bar("Überstundenabbau").waitForDisplayed();
@@ -610,7 +610,7 @@ test("trägt Abwesenheiten ein, ändert und löscht sie", async () => {
     count_hours: 14,
   });
 
-  // Ein Klick in die Ganztagszeile belegt den Tag vor.
+  // A click in the all-day row prefills that day.
   await app.$(`button[aria-label="Abwesenheit eintragen: ${week[1]}"]`).click();
   await app.$("#absence-from").waitForDisplayed();
   expect(await app.$("#absence-from").getValue()).toBe(formatDate(week[1]));
@@ -624,11 +624,11 @@ test("trägt Abwesenheiten ein, ändert und löscht sie", async () => {
   await bar("Krank").waitForDisplayed();
   expect(mock.absences[1]).toMatchObject({ type: 4, sick_note: false, date_until: week[2] });
 
-  // Krankmeldung nachtragen
+  // Add the doctor's note afterwards
   await bar("Krank").click();
   await card("Bearbeiten").waitForDisplayed();
   await app.pause(200);
-  screenshot("abwesenheit-karte");
+  screenshot("absence-card");
   await card("Bearbeiten").click();
   await button("Krank mit Krankmeldung").click();
   await button("Speichern").click();
@@ -639,11 +639,11 @@ test("trägt Abwesenheiten ein, ändert und löscht sie", async () => {
   await app.$(`button[aria-label="Abwesenheit eintragen: ${week[0]}"]`).click();
   await app.$("#absence-from").waitForDisplayed();
   await button("Arbeit außer Haus").click();
-  await app.$("#absence-note").setValue("Konferenz");
+  await app.$("#absence-note").setValue("Conference");
   await button("Speichern").click();
   await dialogClosed();
   await bar("Arbeit außer Haus").waitForDisplayed();
-  expect(mock.absences[2]).toMatchObject({ type: 9, date_since: week[0], note: "Konferenz" });
+  expect(mock.absences[2]).toMatchObject({ type: 9, date_since: week[0], note: "Conference" });
 
   for (const name of ["Krank", "Überstundenabbau", "Arbeit außer Haus"]) {
     await bar(name).click();
@@ -655,7 +655,7 @@ test("trägt Abwesenheiten ein, ändert und löscht sie", async () => {
   expect(mock.absences).toHaveLength(0);
 });
 
-test("zeigt Mitarbeitern nur, was sie mit Abwesenheiten tun dürfen", async () => {
+test("shows employees only what they may do with absences", async () => {
   const [, tuesday, wednesday, thursday] = weekOf(today, true);
   mock.addAbsence({ type: 1, status: 0, date_since: tuesday, date_until: tuesday }, false);
   mock.addAbsence({ type: 8, status: 1, date_since: wednesday, date_until: thursday }, false);
@@ -677,7 +677,7 @@ test("zeigt Mitarbeitern nur, was sie mit Abwesenheiten tun dürfen", async () =
     "Zum Ändern zurückziehen und neu beantragen.",
   );
   await app.pause(200);
-  screenshot("antrag");
+  screenshot("request");
   expect(await actions()).toBe(1);
   await button("Antrag zurückziehen").click();
   await app.$("[role=alertdialog]").$("button=Löschen").click();
@@ -688,11 +688,11 @@ test("zeigt Mitarbeitern nur, was sie mit Abwesenheiten tun dürfen", async () =
   await bar(1).waitForExist({ reverse: true });
 });
 
-test("zeigt Feiertage und rechnet sie beim Überstundenabbau heraus", async () => {
+test("shows public holidays and excludes them from overtime reduction", async () => {
   const [, , , thursday, friday] = weekOf(today, true);
   mock.holidays = [
-    { evaluated_date: thursday, name: "Heiligabend", half_day: true },
-    { evaluated_date: friday, name: "1. Weihnachtstag", half_day: false },
+    { evaluated_date: thursday, name: "Christmas Eve", half_day: true },
+    { evaluated_date: friday, name: "Christmas Day", half_day: false },
   ];
   mock.addAbsence({ type: 1, date_since: thursday, date_until: thursday });
   await app.keys("r");
@@ -701,11 +701,11 @@ test("zeigt Feiertage und rechnet sie beim Überstundenabbau heraus", async () =
       [...document.querySelectorAll('[data-testid="holiday"]')].map((e) => e.textContent),
     );
   await app.waitUntil(async () => (await labels()).length === 2);
-  expect(await labels()).toEqual(["½ Heiligabend", "1. Weihnachtstag"]);
+  expect(await labels()).toEqual(["½ Christmas Eve", "Christmas Day"]);
   await app.$('[data-testid="absence"]').waitForDisplayed();
-  screenshot("feiertage");
+  screenshot("holidays");
 
-  // Der Feiertag verdeckt den Tag nicht.
+  // The holiday does not cover the day.
   await app.$(`button[aria-label="Abwesenheit eintragen: ${friday}"]`).click();
   await app.$("#absence-from").waitForDisplayed();
   await button("Überstundenabbau").click();
@@ -721,7 +721,7 @@ test("zeigt Feiertage und rechnet sie beim Überstundenabbau heraus", async () =
   await app.waitUntil(async () => (await labels()).length === 0);
 });
 
-test("stellt Zeitraum, Wochenende und Sprache um", async () => {
+test("changes time range, weekend and language", async () => {
   await button("Einstellungen").click();
   await app.$("#day-start").selectByAttribute("value", "7");
   await app.$("#day-end").selectByAttribute("value", "20");
@@ -740,8 +740,8 @@ test("stellt Zeitraum, Wochenende und Sprache um", async () => {
   });
 });
 
-test("trägt das AppImage auf Wunsch ins Anwendungsmenü ein", async () => {
-  // Der UI-Test setzt XDG_DATA_HOME auf /tmp/data.
+test("adds the AppImage to the application menu on request", async () => {
+  // The UI test sets XDG_DATA_HOME to /tmp/data.
   const entry = "/tmp/data/applications/rust-o-clock.desktop";
   const icon = "/tmp/data/icons/hicolor/256x256/apps/rust-o-clock.png";
   await button("Settings").click();
@@ -760,19 +760,19 @@ test("trägt das AppImage auf Wunsch ins Anwendungsmenü ein", async () => {
   await dialogClosed();
 });
 
-test("wechselt zwischen heller und dunkler Darstellung", async () => {
+test("switches between light and dark appearance", async () => {
   const isDark = () => app.execute(() => document.documentElement.classList.contains("dark"));
   await button("Settings").click();
   await button("Dark").click();
   expect(await isDark()).toBe(true);
   await app.keys(Key.Escape);
   await dialogClosed();
-  // Das fast schwarze Blau wird nur in der Anzeige aufgehellt.
-  const bar = rowWith("Startseite gebaut").$('button[aria-label^="Change color"] span');
+  // The almost black blue is lightened for display only.
+  const bar = rowWith("Built landing page").$('button[aria-label^="Change color"] span');
   expect((await bar.getCSSProperty("background-color")).parsed.hex).not.toBe("#123456");
   expect(readFileSync(configFile, "utf8")).toContain("#123456");
   await app.pause(200);
-  screenshot("dunkel");
+  screenshot("dark");
   await button("Settings").click();
   await button("Light").click();
   expect(await isDark()).toBe(false);
@@ -780,27 +780,27 @@ test("wechselt zwischen heller und dunkler Darstellung", async () => {
   await dialogClosed();
 });
 
-test("passt sich schmalen Fenstern an", async () => {
+test("adapts to narrow windows", async () => {
   await app.setWindowSize(380, 640);
-  screenshot("schmal");
+  screenshot("narrow");
   const overflow = await app.execute(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   );
   expect(overflow).toBeLessThanOrEqual(0);
 });
 
-test("behält Anmeldung und Einstellungen nach einem Neustart", async () => {
+test("keeps sign-in and settings after a restart", async () => {
   await app.deleteSession();
   await startApp();
-  await rowWith("Startseite gebaut").waitForDisplayed();
+  await rowWith("Built landing page").waitForDisplayed();
   expect(await button("Today").isDisplayed()).toBe(true);
-  const bar = rowWith("Startseite gebaut").$('button[aria-label^="Change color"] span');
+  const bar = rowWith("Built landing page").$('button[aria-label^="Change color"] span');
   expect((await bar.getCSSProperty("background-color")).parsed.hex).toBe("#123456");
   expect(existsSync(configFile)).toBe(true);
   expect(readFileSync(configFile, "utf8")).not.toContain(KEY);
 });
 
-test("Abmelden entfernt die gespeicherten Zugangsdaten", async () => {
+test("signing out removes the stored credentials", async () => {
   await button("Settings").click();
   await button("Sign out").click();
   await app.$("#email").waitForDisplayed();
@@ -809,26 +809,26 @@ test("Abmelden entfernt die gespeicherten Zugangsdaten", async () => {
   await app.$("#email").waitForDisplayed();
 });
 
-test("meldet mit den Zugangsdaten aus .env automatisch an", async () => {
+test("signs in automatically with the credentials from .env", async () => {
   const restartWithEnv = async (key: string) => {
     writeFileSync(join(appDir, ".env"), `CLOCKODO_API_USER=${USER}\nCLOCKODO_API_KEY=${key}\n`);
     await app.deleteSession();
     await startApp();
   };
 
-  await restartWithEnv("falsch");
+  await restartWithEnv("wrong");
   await app.$("[role=alert]").waitForDisplayed();
   expect(await app.$("#email").getValue()).toBe(USER);
 
   await restartWithEnv(KEY);
-  await rowWith("Startseite gebaut").waitForDisplayed();
+  await rowWith("Built landing page").waitForDisplayed();
 
-  // Nach dem Abmelden genügt ein Klick, der Schlüssel erscheint nicht in der Maske.
+  // After signing out, one click is enough, and the key does not appear in the form.
   await button("Settings").click();
   await button("Sign out").click();
   await app.$("#email").waitForDisplayed();
   expect(await app.$("#email").getValue()).toBe(USER);
   expect(await app.$("#key").getValue()).toBe("");
   await button("Connect").click();
-  await rowWith("Startseite gebaut").waitForDisplayed();
+  await rowWith("Built landing page").waitForDisplayed();
 });

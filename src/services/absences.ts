@@ -19,18 +19,18 @@ const COLORS: Record<number, string> = {
 
 export const absenceColor = (type: number) => COLORS[type] ?? "#64748b";
 
-/** Diese Arten bietet das Formular an, alle anderen werden nur angezeigt. */
+/** The form offers these types, all others are only shown. */
 export const isSupported = (type: number) => type in COLORS;
 
 export interface AbsenceBar {
   absence: Absence;
-  /** Erste und letzte sichtbare Spalte */
+  /** First and last visible column */
   first: number;
   last: number;
   lane: number;
 }
 
-/** Balken für die sichtbaren Tage. Zurückgezogenes erscheint nicht mehr. */
+/** Bars for the visible days. Withdrawn absences no longer appear. */
 export function absenceBars(days: Day[], absences: Absence[]): AbsenceBar[] {
   const laneEnds: number[] = [];
   const bars: AbsenceBar[] = [];
@@ -50,7 +50,7 @@ export function absenceBars(days: Day[], absences: Absence[]): AbsenceBar[] {
   return bars;
 }
 
-/** Feiertage der sichtbaren Tage, je Tag unter den Abwesenheiten einsortiert */
+/** Public holidays of the visible days, placed below that day's absences */
 export function holidayBars(days: Day[], holidays: Holiday[], bars: AbsenceBar[]) {
   return days.flatMap((day, column) => {
     const covering = bars.filter((bar) => bar.first <= column && bar.last >= column);
@@ -72,8 +72,8 @@ const WEEKDAYS = [
 ] as const;
 
 /**
- * Summe der Sollstunden im Zeitraum ohne Feiertage. `null`, wenn es kein Soll je Tag gibt,
- * etwa bei monatlicher Vorgabe.
+ * Sum of target hours in the period, excluding public holidays. `null` if there is no daily
+ * target, for example with monthly targets.
  */
 export function targetHoursBetween(from: Day, to: Day, schedule: WorkSchedule): number | null {
   let sum = 0;

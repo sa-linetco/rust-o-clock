@@ -58,7 +58,7 @@
   const canDelete = $derived(absence.manageable || absence.status === PENDING);
   const deleteLabel = $derived(absence.status === PENDING ? app.t.withdraw : app.t.delete);
 
-  /** Warum es keinen Knopf zum Bearbeiten gibt */
+  /** Why there is no edit button */
   const hint = $derived.by(() => {
     if (absence.manageable) return null;
     if (absence.status === APPROVED) return app.t.approvedLocked;

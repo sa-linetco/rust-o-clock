@@ -8,7 +8,7 @@ export function durationLabel(entry: Entry, t: Messages): string {
   return entry.duration === null ? t.running : `${formatDuration(totalMinutes([entry]))} h`;
 }
 
-/** Beschriftungen, die Kalenderblock und Detailkarte gemeinsam haben */
+/** Labels shared by the calendar block and the details card */
 export function describeEntry(entry: Entry, t: Messages) {
   const time = (iso: string) => formatTime(minutesOfDay(iso));
   const activity = [entry.customers_name, entry.projects_name].filter(Boolean).join(" / ");

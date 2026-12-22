@@ -17,8 +17,8 @@ pub struct Credentials {
     pub key: String,
 }
 
-/// Vorgegebene Zugangsdaten aus Umgebungsvariablen oder einer `.env` im Startordner
-/// oder neben dem AppImage. Sie haben Vorrang vor dem Schlüsselbund.
+/// Predefined credentials from environment variables or a `.env` in the start folder
+/// or next to the AppImage. They take precedence over the keyring.
 pub fn from_env() -> Option<Credentials> {
     let start_dir = env::var_os("OWD")
         .map(PathBuf::from)
@@ -41,7 +41,7 @@ fn from_file(path: &Path) -> Option<Credentials> {
     complete(|name| values.get(name).cloned())
 }
 
-/// Nur vollständige Angaben zählen.
+/// Only complete credentials count.
 fn complete(get: impl Fn(&str) -> Option<String>) -> Option<Credentials> {
     let value = |name| {
         get(name)
@@ -58,12 +58,12 @@ fn entry() -> Result<keyring::Entry> {
     keyring::Entry::new(SERVICE, ACCOUNT).map_err(|e| Error::Keyring(e.to_string()))
 }
 
-/// Blockiert (D-Bus), daher nicht direkt aus asynchronem Code aufrufen.
+/// Blocks (D-Bus), so don't call it directly from async code.
 pub fn load() -> Result<Option<Credentials>> {
     match entry()?.get_password() {
         Ok(json) => serde_json::from_str(&json)
             .map(Some)
-            .map_err(|_| Error::Keyring("gespeicherter Eintrag ist unlesbar".into())),
+            .map_err(|_| Error::Keyring("stored entry is unreadable".into())),
         Err(keyring::Error::NoEntry) => Ok(None),
         Err(e) => Err(Error::Keyring(e.to_string())),
     }
@@ -106,6 +106,6 @@ mod tests {
             None
         );
         assert_eq!(parse(""), None);
-        assert!(from_file(Path::new("/gibt/es/nicht/.env")).is_none());
+        assert!(from_file(Path::new("/does/not/exist/.env")).is_none());
     }
 }

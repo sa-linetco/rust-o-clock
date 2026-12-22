@@ -51,7 +51,7 @@
   let sickNote = $state(first.sickNote);
   let from = $state(first.from);
   let to = $state(first.to);
-  /** Von Hand eingetragen, `null` für den berechneten Wert */
+  /** Entered by hand, `null` for the calculated value */
   let ownHours = $state(first.hours);
   let note = $state(first.note);
   let busy = $state(false);
@@ -64,7 +64,7 @@
   const years = $derived.by(() => {
     if (type !== OVERTIME || !fromDay || !toDay) return [];
     const [start, end] = [Number(fromDay.slice(0, 4)), Number(toDay.slice(0, 4))];
-    // Mehr als ein Jahreswechsel ist ein Tippfehler.
+    // More than one turn of the year is a typo.
     return end - start > 1 ? [] : [...new Set([start, end])].filter((y) => y <= end);
   });
   $effect(() => {

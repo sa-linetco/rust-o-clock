@@ -111,7 +111,7 @@ impl Client {
         Ok(())
     }
 
-    /// Eigene Abwesenheiten aller Jahre und Status
+    /// The user's own absences of all years and statuses
     pub async fn absences(&self, user_id: i64) -> Result<Vec<Absence>> {
         let list = async |scope| -> Result<Vec<Absence>> {
             let request = self
@@ -140,9 +140,9 @@ impl Client {
         Ok(self.send::<Data<_>>(request).await?.data)
     }
 
-    /// Clockodo löscht nur, was weder beantragt noch genehmigt ist. Deshalb wird vorher der
-    /// Antrag (4) oder die Genehmigung (3) zurückgezogen. Wer selbst genehmigen darf, kann
-    /// einen Antrag nicht zurückziehen, sondern nur ablehnen (2).
+    /// Clockodo only deletes what is neither requested nor approved. So the request (4) or the
+    /// approval (3) is withdrawn first. Users who can approve cannot withdraw a request, only
+    /// decline it (2).
     pub async fn remove_absence(&self, id: i64) -> Result<()> {
         let path = format!("/v4/absences/{id}");
         let current: Data<Absence> = self.send(self.request(Method::GET, &path)).await?;
@@ -166,9 +166,9 @@ impl Client {
             .send::<Value>(self.request(Method::DELETE, &path))
             .await
         {
-            // Zurückgezogen ist sie schon, ganz entfernen darf sie nicht jeder.
+            // It is withdrawn already, but not everyone may remove it completely.
             Err(Error::Api(message)) if !withdrawals.is_empty() => {
-                tracing::warn!("Abwesenheit zurückgezogen, aber nicht gelöscht: {message}");
+                tracing::warn!("absence withdrawn but not deleted: {message}");
                 Ok(())
             }
             result => result.map(|_| ()),
@@ -191,7 +191,7 @@ impl Client {
         struct UserDays {
             days: Vec<Holiday>,
         }
-        // Ein Benutzer passt immer auf eine Seite. Hier sind höchstens 100 je Seite erlaubt.
+        // One user always fits on one page. This endpoint allows at most 100 per page.
         let request = self
             .request(Method::GET, "/v2/usersNonbusinessDays")
             .query(&[("filter[users_id]", user_id), ("year", year.into())]);
@@ -225,7 +225,7 @@ impl Client {
             .request(method, format!("{}{path}", self.base_url))
             .header("X-ClockodoApiUser", &self.credentials.user)
             .header("X-ClockodoApiKey", &self.credentials.key)
-            // Clockodo verlangt "Anwendung;E-Mail eines technischen Kontakts".
+            // Clockodo requires "application;email of a technical contact".
             .header(
                 "X-Clockodo-External-Application",
                 format!("rust-o-clock;{}", self.credentials.user),
@@ -259,7 +259,7 @@ impl Client {
         }
         serde_json::from_slice(&body).map_err(|e| {
             tracing::error!("unerwartete Antwort: {e}");
-            Error::Api(format!("Unerwartete Antwort von Clockodo: {e}"))
+            Error::Api(format!("unexpected response from Clockodo: {e}"))
         })
     }
 }
@@ -269,7 +269,7 @@ fn error_type(body: &[u8]) -> Option<String> {
     Some(value.pointer("/errors/0/type")?.as_str()?.to_owned())
 }
 
-/// Clockodo meldet Fehler je nach Endpunkt als `error` oder als Liste `errors`.
+/// Depending on the endpoint, Clockodo reports errors as `error` or as a list `errors`.
 fn error_message(body: &[u8], status: StatusCode) -> String {
     serde_json::from_slice::<Value>(body)
         .ok()
