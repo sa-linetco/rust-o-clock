@@ -1,9 +1,9 @@
 import { type ChildProcess, execFileSync, spawn } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, writeFileSync } from "node:fs";
 import { connect } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterAll, beforeAll, expect, test } from "vitest";
+import { afterAll, afterEach, beforeAll, expect, onTestFailed, test } from "vitest";
 import { type Browser, Key, remote } from "webdriverio";
 import { addDays, formatDate, toDay, toUtc, weekOf } from "../src/services/time";
 import { KEY, MockClockodo, USER } from "./mock-clockodo";
@@ -95,19 +95,40 @@ beforeAll(async () => {
     time_until: toUtc(lastWeek[5], 18 * 60 + 30),
   });
   const url = await mock.listen();
+  const log = openSync(`${SCREENSHOTS}/app.log`, "w");
   // Eigene Prozessgruppe, damit am Ende auch Treiber und App beendet werden.
   driver = spawn("tauri-driver", [], {
-    stdio: "ignore",
+    // Ausgabe von Treiber und App, in der CI als Artefakt zum Nachlesen bei Fehlern
+    stdio: ["ignore", log, log],
     detached: true,
     env: {
       ...process.env,
       CLOCKODO_API_URL: url,
       APPIMAGE: join(appDir, "rust-o-clock.AppImage"),
       LC_ALL: "de_DE.UTF-8",
+      RUST_LOG: "info",
     },
   });
   await portOpen(4444);
   await startApp();
+});
+
+/** Hält bei einem Fehler fest, was die App gerade zeigt. */
+afterEach(({ task }) => {
+  onTestFailed(async () => {
+    const name = task.name.replace(/[^a-zA-Z0-9äöüß]+/g, "-");
+    try {
+      screenshot(`fehler-${name}`);
+      const shown = await app.execute(() =>
+        [...document.querySelectorAll("[role=alert], [role=dialog], [role=alertdialog]")].map(
+          (e) => `${e.getAttribute("role")}: ${e.textContent?.replace(/\s+/g, " ").slice(0, 300)}`,
+        ),
+      );
+      console.log(`Beim Fehler in "${task.name}" sichtbar:`, shown);
+    } catch (e) {
+      console.log("Diagnose nicht möglich:", e);
+    }
+  });
 });
 
 afterAll(async () => {
