@@ -31,7 +31,6 @@ export const de = {
   deleteHint: "Der Eintrag wird in Clockodo endgültig gelöscht.",
   // Form
   editEntry: "Eintrag bearbeiten",
-  recent: "Zuletzt verwendet",
   customerProject: "Kunde und Projekt",
   service: "Leistung",
   description: "Beschreibung",

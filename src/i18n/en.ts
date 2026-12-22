@@ -30,7 +30,6 @@ export const en: Messages = {
   deleteTitle: "Delete entry?",
   deleteHint: "The entry will be permanently deleted from Clockodo.",
   editEntry: "Edit entry",
-  recent: "Recently used",
   customerProject: "Customer and project",
   service: "Service",
   description: "Description",

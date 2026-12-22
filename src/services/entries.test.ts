@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import type { Entry } from "../types";
-import { recentActivities, suggestTimes, toChanges, toForm, toNewEntry, totalMinutes } from "./entries";
+import { suggestTimes, toChanges, toForm, toNewEntry, totalMinutes } from "./entries";
 
 const entry = (changes: Partial<Entry> = {}): Entry => ({
   id: 1,
@@ -48,16 +48,6 @@ test("resets the subproject when the project changes", () => {
 test("puts an end before the start on the next day", () => {
   const created = toNewEntry({ ...toForm(entry()), start: 1380, end: 60 });
   expect(created.time_until).toBe("2026-12-22T00:00:00Z");
-});
-
-test("suggests each activity once, newest first", () => {
-  const entries = [
-    entry({ text: "old", time_since: "2026-12-01T08:00:00Z" }),
-    entry({ text: "new" }),
-    entry({ text: "new", time_since: "2026-12-02T08:00:00Z" }),
-    entry({ type: 3, services_id: null }),
-  ];
-  expect(recentActivities(entries, 5).map((a) => a.text)).toEqual(["new", "old"]);
 });
 
 test("does not count lump sums and running clocks as working time", () => {

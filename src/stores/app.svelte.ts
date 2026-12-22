@@ -22,7 +22,6 @@ import type {
   WorkSchedule,
 } from "../types";
 
-const RECENT_DAYS = 30;
 const STALE_AFTER_MS = 60_000;
 
 const isBackendError = (e: unknown): e is BackendError =>
@@ -79,8 +78,6 @@ class AppStore {
    * Clockodo does not provide the report, for example without the necessary rights.
    */
   balances = $state.raw<Record<number, Map<Day, number | null>>>({});
-  /** Entries of the last weeks, for suggestions */
-  recent = $state.raw<Entry[]>([]);
 
   language = $derived(
     this.settings.language ?? (navigator.language.toLowerCase().startsWith("de") ? "de" : "en"),
@@ -176,7 +173,6 @@ class AppStore {
     }
     this.session = null;
     this.entries = [];
-    this.recent = [];
     this.absences = [];
     this.schedules = {};
     this.balances = {};
@@ -191,21 +187,18 @@ class AppStore {
     await this.refresh();
   }
 
-  /** Reloads master data, the visible week and suggestions. */
+  /** Reloads master data and the visible week. */
   async refresh() {
     this.schedules = {};
     try {
-      const today = toDay(new Date());
-      const [master, recent] = await Promise.all([
+      const [master] = await Promise.all([
         backend.loadMasterData(),
-        backend.listEntries(toUtc(addDays(today, -RECENT_DAYS)), toUtc(addDays(today, 1))),
         this.loadWeek(),
         this.#loadAbsences(),
         this.#loadHolidays(),
         this.#loadBalances(),
       ]);
       this.master = master;
-      this.recent = recent;
       this.#loadedAt = Date.now();
     } catch (e) {
       this.error = this.describe(e);

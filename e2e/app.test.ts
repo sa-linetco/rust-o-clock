@@ -215,9 +215,8 @@ test("duplicates an entry after the last one", async () => {
 
 test("shows errors from Clockodo in the form", async () => {
   await app.keys("n");
-  const suggestion = app.$('//button[@data-testid="suggestion"][contains(., "Planned migration")]');
-  await suggestion.waitForDisplayed();
-  await suggestion.click();
+  await pick("activity", "migr acme");
+  await pick("service", "consult");
   await fill("text", "rejected");
   await fill("end", "1400");
   await button("Speichern").click();
