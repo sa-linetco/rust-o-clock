@@ -46,6 +46,13 @@ in the libraries it needs. Tested on Ubuntu 22.04 and 24.04 and on Debian 12.
 sudo apt install ./rust-o-clock_*_amd64.deb
 ```
 
+**Arch Linux and derivatives such as CachyOS:** install the `.pkg.tar.zst` package. It also adds the
+app to the application menu and pulls in the libraries it needs.
+
+```sh
+sudo pacman -U rust-o-clock-*-x86_64.pkg.tar.zst
+```
+
 **Any other distribution:** use the AppImage. It needs no installation, but glibc 2.36 or newer (for
 example a current Arch or Fedora). Make it executable and start it:
 
@@ -75,7 +82,7 @@ as the technical contact, because Clockodo requires one.
 
 - **API key:** stored in the system keyring, never in a file.
 - **Settings:** stored in `rust-o-clock.config.json` next to the AppImage, or in
-  `~/.config/rust-o-clock/` for the Debian package or if that folder is not writable. Copy the
+  `~/.config/rust-o-clock/` for the Debian and Arch packages or if that folder is not writable. Copy the
   file to take your colors and favorites to another computer.
 - **Optional:** if `CLOCKODO_API_USER` and `CLOCKODO_API_KEY` are set as environment variables or in
   a `.env` file next to the AppImage or in the current folder, the app signs in with those instead.
@@ -108,6 +115,7 @@ docker compose up                # app with hot reload, window via X11
 docker compose run --rm test     # type check, lints, unit and API tests
 docker compose run --rm e2e      # UI tests, screenshots in e2e/screenshots
 docker compose run --rm build    # AppImage and .deb in dist-appimage/
+docker compose run --rm package-arch   # Arch package from that .deb
 docker compose run --rm shell    # shell in the container
 docker compose --profile tools down --volumes   # remove everything again
 ```

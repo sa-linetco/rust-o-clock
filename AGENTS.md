@@ -13,7 +13,7 @@
 - `main` ist geschützt: Änderungen kommen über Pull Requests und brauchen eine grüne CI.
 - Neue Version: `version` in `package.json` und `src-tauri/Cargo.toml` per Pull Request anheben. Nach
   dem Merge das passende Tag auf `main` pushen, z. B. `v0.2.0`. GitHub testet, baut und
-  veröffentlicht dann AppImage und Debian-Paket.
+  veröffentlicht dann AppImage und die Pakete für Debian und Arch.
 
 ## Aufbau
 

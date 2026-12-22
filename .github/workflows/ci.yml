@@ -28,6 +28,8 @@ jobs:
       # Mount point has to exist and belong to the user the container runs as.
       - run: mkdir -p node_modules
       - run: env UID="$(id -u)" GID="$(id -g)" docker compose run --rm ${{ matrix.task }}
+      - if: matrix.task == 'build'
+        run: docker compose run --rm package-arch
       - uses: actions/upload-artifact@v7
         if: always() && matrix.task != 'test'
         with:

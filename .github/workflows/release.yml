@@ -1,6 +1,6 @@
 name: Release
 
-# Pushing a tag such as v1.2.3 runs all checks and publishes the tested AppImage and Debian package.
+# Pushing a tag such as v1.2.3 runs all checks and publishes the tested AppImage, Debian and Arch packages.
 on:
   push:
     tags: ["v*"]
@@ -35,7 +35,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir release
-          find artifact \( -name '*.AppImage' -o -name '*.deb' \) -exec mv {} release/ \;
+          find artifact \( -name '*.AppImage' -o -name '*.deb' -o -name '*.pkg.tar.zst' \) -exec mv {} release/ \;
           cd release
-          sha256sum -- *.AppImage *.deb > SHA256SUMS
+          sha256sum -- *.AppImage *.deb *.pkg.tar.zst > SHA256SUMS
           gh release create "$GITHUB_REF_NAME" ./* --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes

@@ -83,6 +83,15 @@ services:
       && cp --remove-destination /cache/target/release/bundle/appimage/*.AppImage
       /cache/target/release/bundle/deb/*.deb dist-appimage/"
 
+  # Arch Linux package from the .deb of the build service, to ./dist-appimage
+  package-arch:
+    profiles: [tools]
+    image: archlinux:base-devel
+    volumes:
+      - .:/app
+      - /dev/null:/app/.env:ro
+    command: sh /app/packaging/arch/build.sh
+
   shell:
     <<: *base
     profiles: [tools]

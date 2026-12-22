@@ -13,8 +13,8 @@ Arbeitszeiten in Clockodo.
 
 Tauri 2, Rust (Edition 2024), Svelte 5, TypeScript, Tailwind CSS, shadcn-svelte, Vite, reqwest,
 serde, keyring, tracing. Tests mit Vitest, Cargo Test, wiremock und WebdriverIO über
-tauri-driver. Entwicklung und Build ausschließlich in Docker. Distribution als AppImage und
-Debian-Paket.
+tauri-driver. Entwicklung und Build ausschließlich in Docker. Distribution als AppImage sowie als
+Paket für Debian und Arch Linux.
 
 ## Funktionen
 
