@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import {
   addDays,
+  formatBalance,
   formatDuration,
   formatTime,
   parseDate,
@@ -60,3 +61,11 @@ test("formats across midnight", () => {
   expect(formatTime(1500)).toBe("01:00");
   expect(formatDuration(605)).toBe("10:05");
 });
+
+test.each([
+  [15, "+15m"],
+  [-90, "-1:30h"],
+  [60, "+1:00h"],
+  [-59, "-59m"],
+  [0, "±0"],
+])("formatBalance(%s)", (minutes, expected) => expect(formatBalance(minutes)).toBe(expected));

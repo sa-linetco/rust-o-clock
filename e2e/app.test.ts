@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, afterEach, beforeAll, expect, onTestFailed, test } from "vitest";
 import { type Browser, Key, remote } from "webdriverio";
-import { addDays, formatDate, toDay, toUtc, weekOf } from "../src/services/time";
+import { addDays, formatBalance, formatDate, toDay, toUtc, weekOf } from "../src/services/time";
 import { KEY, MockClockodo, USER } from "./mock-clockodo";
 
 const BINARY = process.env.APP_BINARY ?? "/cache/target/debug/rust-o-clock";
@@ -178,6 +178,19 @@ test("creates an entry with the keyboard", async () => {
     time_until: toUtc(today, 690),
   });
   expect(await app.$('[data-testid="week-total"]').getText()).toBe("3:30");
+
+  // Overtime or undertime as Clockodo reports it, for today and for the week so far
+  const expected = (minutes: number) => `(${formatBalance(minutes)})`;
+  const todayBalance = mock.balanceOf(today)! / 60;
+  const weekBalance = weekOf(today, true)
+    .map((day) => mock.balanceOf(day))
+    .reduce<number>((sum, seconds) => sum + (seconds ?? 0), 0) / 60;
+  const todayHeader = app.$(`[data-testid="day-${today}"] [data-testid="balance"]`);
+  await app.waitUntil(async () => (await todayHeader.getText()) === expected(todayBalance));
+  const weekText = await app.$('//span[.//*[@data-testid="week-total"]]/*[@data-testid="balance"]').getText();
+  expect(weekText).toBe(expected(weekBalance));
+  const color = todayBalance < 0 ? "text-red-700" : todayBalance > 0 ? "text-green-700" : "text-muted";
+  expect(await todayHeader.getAttribute("class")).toContain(color);
 });
 
 test("edits an entry", async () => {

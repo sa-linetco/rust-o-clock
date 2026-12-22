@@ -170,6 +170,36 @@ async fn never_repeats_writes() {
     assert!(matches!(removed, Err(Error::Network(_))));
 }
 
+#[tokio::test]
+async fn reads_each_day_of_the_report_once() {
+    let (server, client) = setup().await;
+    let day = |date: &str, diff: Value| json!({"date": date, "target": 28800, "diff": diff});
+    // The week from Nov 30 to Dec 6 appears in both months. Future days have no diff at all.
+    let week =
+        json!({"day_details": [day("2026-11-30", json!(900)), day("2026-12-01", json!(-5400))]});
+    let report = json!({"userreport": {"month_details": [
+        {"week_details": [week.clone()]},
+        {"week_details": [week, {"day_details": [{"date": "2026-12-02", "target": 28800}]}]},
+        {"week_details": null}
+    ]}});
+    Mock::given(path("/userreports/7"))
+        .and(query_param("year", "2026"))
+        .and(query_param("type", "3"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(report))
+        .mount(&server)
+        .await;
+    let days = client.day_balances(7, 2026).await.unwrap();
+    let pairs: Vec<_> = days.iter().map(|d| (d.date.as_str(), d.diff)).collect();
+    assert_eq!(
+        pairs,
+        [
+            ("2026-11-30", Some(900.0)),
+            ("2026-12-01", Some(-5400.0)),
+            ("2026-12-02", None)
+        ]
+    );
+}
+
 fn absence(id: i64, status: i64) -> Value {
     json!({
         "id": id, "type": 1, "date_since": "2027-06-09", "date_until": "2027-06-10",
@@ -257,6 +287,7 @@ async fn live_absence_lifecycle() {
     let me = client.me().await.unwrap();
     client.target_hours(me.id).await.unwrap();
     client.holidays(me.id, 2027).await.unwrap();
+    assert_eq!(client.day_balances(me.id, 2026).await.unwrap().len(), 365);
     for input in [
         absence_input(1, None),
         absence_input(3, Some(16.0)),

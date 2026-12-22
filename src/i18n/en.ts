@@ -20,6 +20,7 @@ export const en: Messages = {
   settings: "Settings",
   newEntry: "New entry",
   weekTotal: "Week total",
+  balanceHint: "Overtime or undertime according to Clockodo, without the rest of the balance",
   oClock: "",
   running: "running",
   lumpsum: "Lump sum",

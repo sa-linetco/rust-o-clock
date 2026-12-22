@@ -48,6 +48,14 @@ export function parseTime(input: string): number | null {
   return hours < 24 && minutes < 60 ? hours * 60 + minutes : null;
 }
 
+/** Plus or minus hours, e.g. "+15m", "-1:30h" or "±0" */
+export function formatBalance(minutes: number): string {
+  if (minutes === 0) return "±0";
+  const sign = minutes > 0 ? "+" : "-";
+  const amount = Math.abs(minutes);
+  return amount < 60 ? `${sign}${amount}m` : `${sign}${formatDuration(amount)}h`;
+}
+
 export function formatDuration(minutes: number): string {
   return `${Math.floor(minutes / 60)}:${pad(minutes % 60)}`;
 }

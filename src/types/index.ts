@@ -155,3 +155,9 @@ export interface WorkSchedule {
   target_hours: TargetHours[];
   holidays: Holiday[];
 }
+
+/** Day of Clockodo's user report. `diff` in seconds, `null` for days after today. */
+export interface DayBalance {
+  date: string;
+  diff: number | null;
+}
