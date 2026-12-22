@@ -1,0 +1,22 @@
+# Repackages the Debian package from the same build for Arch Linux and derivatives such as
+# CachyOS. Nothing is compiled here, the binary is the one in the .deb.
+pkgname=rust-o-clock
+pkgver=${RUST_O_CLOCK_VERSION:?set RUST_O_CLOCK_VERSION}
+pkgrel=1
+pkgdesc="Desktop client for Clockodo time tracking"
+arch=(x86_64)
+url="https://github.com/sa-linetco/rust-o-clock"
+license=(MIT)
+depends=(
+  cairo dbus gdk-pixbuf2 glib2 glibc gstreamer gtk3 hicolor-icon-theme libayatana-appindicator
+  libgcc libsoup3 webkit2gtk-4.1
+)
+options=(!strip !debug)
+source=("${pkgname}_${pkgver}_amd64.deb" LICENSE)
+sha256sums=(SKIP SKIP)
+noextract=("${pkgname}_${pkgver}_amd64.deb")
+
+package() {
+  bsdtar -xOf "${pkgname}_${pkgver}_amd64.deb" 'data.tar.*' | bsdtar -xf - -C "$pkgdir"
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

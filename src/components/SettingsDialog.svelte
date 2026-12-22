@@ -113,22 +113,22 @@
       </div>
     </section>
 
-    {#if desktop}
+    <!-- Only the AppImage needs this. Installed packages bring their own menu entry. -->
+    {#if desktop && desktop !== "unavailable"}
       <section class="grid gap-2">
         <h3 class="font-medium">{app.t.desktop}</h3>
-        <label class="flex items-center gap-2 {desktop === 'unavailable' ? 'text-muted-foreground' : ''}">
+        <label class="flex items-center gap-2">
           <input
             id="desktop-integration"
             type="checkbox"
             class="accent-primary size-4"
             checked={desktop === "enabled"}
-            disabled={desktop === "unavailable"}
             onchange={(e) => toggleDesktop(e.currentTarget.checked)}
           />
           {app.t.desktopIntegration}
         </label>
         <p class="text-muted-foreground">
-          {desktop === "unavailable" ? app.t.desktopUnavailable : app.t.desktopHint}
+          {app.t.desktopHint}
         </p>
         {#if needsRestart}
           <p class="font-medium" role="status">{app.t.desktopRestart}</p>

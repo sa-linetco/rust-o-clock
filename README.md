@@ -36,11 +36,25 @@ team administration.
 
 ## Installation
 
-You need Linux on x86_64 with glibc 2.36 or newer (for example Ubuntu 24.04, Debian 12 or a current
-Arch or Fedora).
+You need Linux on x86_64. Download it from the [releases page](../../releases), or
+[build it](#development) yourself.
 
-Download the AppImage from the [releases page](../../releases), or [build it](#development)
-yourself. Then make it executable and start it:
+**Debian and Ubuntu:** install the `.deb` package. It adds the app to the application menu and pulls
+in the libraries it needs. Tested on Ubuntu 22.04 and 24.04 and on Debian 12.
+
+```sh
+sudo apt install ./rust-o-clock_*_amd64.deb
+```
+
+**Arch Linux and derivatives such as CachyOS:** install the `.pkg.tar.zst` package. It also adds the
+app to the application menu and pulls in the libraries it needs.
+
+```sh
+sudo pacman -U rust-o-clock-*-x86_64.pkg.tar.zst
+```
+
+**Any other distribution:** use the AppImage. It needs no installation, but glibc 2.36 or newer (for
+example a current Arch or Fedora). Make it executable and start it:
 
 ```sh
 chmod +x rust-o-clock_*.AppImage
@@ -52,13 +66,12 @@ On first start, enter your email address and your API key. You can find the key 
 
 **If something doesn't work**
 
-- *No FUSE on your system:* start it with `--appimage-extract-and-run`.
+- *No FUSE on your system (AppImage):* start it with `--appimage-extract-and-run`.
 - *Empty window or crash, mostly on Wayland:* try `GDK_BACKEND=x11` or
   `WEBKIT_DISABLE_DMABUF_RENDERER=1` in front of the command. The app is developed on X11 and has
   not been tested much on Wayland.
-- *The dock or taskbar shows a cogwheel instead of the icon:* turn on *Show in the application
-  menu* in the settings. If the icon doesn't
-  appear after a few seconds, restart the app.
+- *The dock or taskbar shows a cogwheel instead of the icon (AppImage):* turn on *Show in the
+  application menu* in the settings. If the icon doesn't appear after a few seconds, restart the app.
 - *You have to sign in every time:* the app needs a running keyring such as GNOME Keyring or
   KWallet.
 
@@ -69,8 +82,8 @@ as the technical contact, because Clockodo requires one.
 
 - **API key:** stored in the system keyring, never in a file.
 - **Settings:** stored in `rust-o-clock.config.json` next to the AppImage, or in
-  `~/.config/rust-o-clock/` if that folder is not writable. Copy the file to take your colors and
-  favorites to another computer.
+  `~/.config/rust-o-clock/` for the Debian and Arch packages or if that folder is not writable.
+  Copy the file to take your colors and favorites to another computer.
 - **Optional:** if `CLOCKODO_API_USER` and `CLOCKODO_API_KEY` are set as environment variables or in
   a `.env` file next to the AppImage or in the current folder, the app signs in with those instead.
 
@@ -101,7 +114,8 @@ Compose. Toolchains and dependencies stay inside the image and Docker volumes.
 docker compose up                # app with hot reload, window via X11
 docker compose run --rm test     # type check, lints, unit and API tests
 docker compose run --rm e2e      # UI tests, screenshots in e2e/screenshots
-docker compose run --rm build    # AppImage in dist-appimage/
+docker compose run --rm build    # AppImage and .deb in dist-appimage/
+docker compose run --rm package-arch   # Arch package from that .deb
 docker compose run --rm shell    # shell in the container
 docker compose --profile tools down --volumes   # remove everything again
 ```
