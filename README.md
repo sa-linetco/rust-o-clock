@@ -82,8 +82,8 @@ as the technical contact, because Clockodo requires one.
 
 - **API key:** stored in the system keyring, never in a file.
 - **Settings:** stored in `rust-o-clock.config.json` next to the AppImage, or in
-  `~/.config/rust-o-clock/` for the Debian and Arch packages or if that folder is not writable. Copy the
-  file to take your colors and favorites to another computer.
+  `~/.config/rust-o-clock/` for the Debian and Arch packages or if that folder is not writable.
+  Copy the file to take your colors and favorites to another computer.
 - **Optional:** if `CLOCKODO_API_USER` and `CLOCKODO_API_KEY` are set as environment variables or in
   a `.env` file next to the AppImage or in the current folder, the app signs in with those instead.
 

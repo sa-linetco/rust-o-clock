@@ -84,8 +84,8 @@ Kontakt, weil Clockodo einen verlangt.
 
 - **API-Schlüssel:** liegt im System-Schlüsselbund, nie in einer Datei.
 - **Einstellungen:** liegen in `rust-o-clock.config.json` neben dem AppImage oder unter
-  `~/.config/rust-o-clock/`, bei den Paketen für Debian und Arch oder falls der Ordner nicht beschreibbar ist. Kopiere
-  die Datei, um Farben und Favoriten auf einen anderen Rechner mitzunehmen.
+  `~/.config/rust-o-clock/`, bei den Paketen für Debian und Arch oder falls der Ordner nicht
+  beschreibbar ist. Kopiere die Datei, um Farben und Favoriten auf einen anderen Rechner mitzunehmen.
 - **Optional:** Sind `CLOCKODO_API_USER` und `CLOCKODO_API_KEY` als Umgebungsvariablen oder in einer
   `.env` neben dem AppImage oder im aktuellen Ordner gesetzt, meldet sich die App damit an.
 
