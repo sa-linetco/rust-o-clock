@@ -16,7 +16,7 @@ const ICONS: [(&str, &[u8]); 5] = [
     ("32x32", include_bytes!("../icons/32x32.png")),
     ("64x64", include_bytes!("../icons/64x64.png")),
     ("128x128", include_bytes!("../icons/128x128.png")),
-    ("256x256", include_bytes!("../icons/128x128@2x.png")),
+    ("256x256", include_bytes!("../icons/256x256.png")),
     ("512x512", include_bytes!("../icons/icon.png")),
 ];
 

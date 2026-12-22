@@ -37,11 +37,18 @@ Teamverwaltung gibt es nicht.
 
 ## Installation
 
-Du brauchst Linux auf x86_64 mit glibc 2.36 oder neuer (zum Beispiel Ubuntu 24.04, Debian 12 oder ein
-aktuelles Arch oder Fedora).
+Du brauchst Linux auf x86_64. Lade die App von der [Release-Seite](../../releases) oder
+[baue sie selbst](#entwicklung).
 
-Lade das AppImage von der [Release-Seite](../../releases) oder [baue es selbst](#entwicklung). Mach es
-dann ausführbar und starte es:
+**Debian und Ubuntu:** Installiere das `.deb`-Paket. Es trägt die App ins Anwendungsmenü ein und
+installiert die nötigen Bibliotheken mit. Getestet unter Ubuntu 22.04 und 24.04 sowie Debian 12.
+
+```sh
+sudo apt install ./rust-o-clock_*_amd64.deb
+```
+
+**Jede andere Distribution:** Nimm das AppImage. Es braucht keine Installation, aber glibc 2.36 oder
+neuer (zum Beispiel ein aktuelles Arch oder Fedora). Mach es ausführbar und starte es:
 
 ```sh
 chmod +x rust-o-clock_*.AppImage
@@ -53,13 +60,13 @@ in Clockodo unter „Persönliche Daten“.
 
 **Wenn etwas nicht klappt**
 
-- *Kein FUSE auf dem System:* Starte mit `--appimage-extract-and-run`.
+- *Kein FUSE auf dem System (AppImage):* Starte mit `--appimage-extract-and-run`.
 - *Leeres Fenster oder Absturz, vor allem unter Wayland:* Setze `GDK_BACKEND=x11` oder
   `WEBKIT_DISABLE_DMABUF_RENDERER=1` vor den Befehl. Die App wird unter X11 entwickelt und ist unter
   Wayland kaum getestet.
-- *Dock oder Taskleiste zeigen ein Zahnrad statt des Icons:* Schalte in den Einstellungen *Im
-  Anwendungsmenü anzeigen* ein. Erscheint das
-  Icon nicht nach wenigen Sekunden, starte die App neu.
+- *Dock oder Taskleiste zeigen ein Zahnrad statt des Icons (AppImage):* Schalte in den Einstellungen
+  *Im Anwendungsmenü anzeigen* ein. Erscheint das Icon nicht nach wenigen Sekunden, starte die App
+  neu.
 - *Du musst dich jedes Mal neu anmelden:* Die App braucht einen laufenden Schlüsselbund wie GNOME
   Keyring oder KWallet.
 
@@ -70,8 +77,8 @@ Kontakt, weil Clockodo einen verlangt.
 
 - **API-Schlüssel:** liegt im System-Schlüsselbund, nie in einer Datei.
 - **Einstellungen:** liegen in `rust-o-clock.config.json` neben dem AppImage oder unter
-  `~/.config/rust-o-clock/`, falls der Ordner nicht beschreibbar ist. Kopiere die Datei, um Farben und
-  Favoriten auf einen anderen Rechner mitzunehmen.
+  `~/.config/rust-o-clock/`, beim Debian-Paket oder falls der Ordner nicht beschreibbar ist. Kopiere
+  die Datei, um Farben und Favoriten auf einen anderen Rechner mitzunehmen.
 - **Optional:** Sind `CLOCKODO_API_USER` und `CLOCKODO_API_KEY` als Umgebungsvariablen oder in einer
   `.env` neben dem AppImage oder im aktuellen Ordner gesetzt, meldet sich die App damit an.
 
@@ -102,7 +109,7 @@ Compose. Toolchains und Abhängigkeiten bleiben im Image und in Docker-Volumes.
 docker compose up                # App mit Hot Reload, Fenster über X11
 docker compose run --rm test     # Typprüfung, Lints, Unit- und API-Tests
 docker compose run --rm e2e      # UI-Tests, Screenshots in e2e/screenshots
-docker compose run --rm build    # AppImage nach dist-appimage/
+docker compose run --rm build    # AppImage und .deb nach dist-appimage/
 docker compose run --rm shell    # Shell im Container
 docker compose --profile tools down --volumes   # alles wieder entfernen
 ```

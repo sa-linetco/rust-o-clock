@@ -74,13 +74,14 @@ services:
     env_file: .env
     command: sh -c "mkdir -p dist && cd src-tauri && cargo test live_ -- --ignored"
 
-  # AppImage to ./dist-appimage
+  # AppImage and Debian package to ./dist-appimage
   build:
     <<: *base
     profiles: [tools]
     command: >
       sh -c "npm install && npm run tauri build && mkdir -p dist-appimage
-      && cp --remove-destination /cache/target/release/bundle/appimage/*.AppImage dist-appimage/"
+      && cp --remove-destination /cache/target/release/bundle/appimage/*.AppImage
+      /cache/target/release/bundle/deb/*.deb dist-appimage/"
 
   shell:
     <<: *base

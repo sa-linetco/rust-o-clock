@@ -31,7 +31,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always() && matrix.task != 'test'
         with:
-          name: ${{ matrix.task == 'build' && 'AppImage' || 'screenshots' }}
+          name: ${{ matrix.task == 'build' && 'packages' || 'screenshots' }}
           path: |
             e2e/screenshots
             dist-appimage

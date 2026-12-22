@@ -4,6 +4,9 @@ version = "0.2.0"
 description = "A native Clockodo client for Linux"
 edition = "2024"
 license = "MIT"
+authors = ["sa-linetco <salkemade@linetco.com>"]
+homepage = "https://github.com/sa-linetco/rust-o-clock"
+repository = "https://github.com/sa-linetco/rust-o-clock"
 
 [lib]
 name = "rust_o_clock_lib"
