@@ -30,5 +30,9 @@ export const updateAbsence = (id: number, absence: AbsenceInput) =>
 export const removeAbsence = (id: number) => invoke<void>("remove_absence", { id });
 export const loadWorkSchedule = (year: number) =>
   invoke<WorkSchedule>("load_work_schedule", { year });
+export type DesktopIntegration = "unavailable" | "disabled" | "enabled";
+export const desktopIntegration = () => invoke<DesktopIntegration>("desktop_integration");
+export const setDesktopIntegration = (enabled: boolean) =>
+  invoke<DesktopIntegration>("set_desktop_integration", { enabled });
 export const loadSettings = () => invoke<{ settings: Settings; path: string }>("load_settings");
 export const saveSettings = (settings: Settings) => invoke<void>("save_settings", { settings });

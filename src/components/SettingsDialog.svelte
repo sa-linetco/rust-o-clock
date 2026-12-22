@@ -1,6 +1,8 @@
 <script lang="ts">
   import { Button } from "$lib/components/ui/button";
   import * as Dialog from "$lib/components/ui/dialog";
+  import { onMount } from "svelte";
+  import * as backend from "../services/backend";
   import { formatTime } from "../services/time";
   import { app } from "../stores/app.svelte";
   import type { Settings } from "../types";
@@ -9,6 +11,22 @@
   import FavoriteSettings from "./FavoriteSettings.svelte";
 
   let { onclose }: { onclose: () => void } = $props();
+
+  /** Lebt in Dateien im Benutzerordner, nicht in der Konfiguration */
+  let desktop = $state<backend.DesktopIntegration | null>(null);
+  /** Das Dock ordnet ein schon offenes Fenster erst nach einem Neustart zu. */
+  let needsRestart = $state(false);
+  onMount(async () => (desktop = await backend.desktopIntegration().catch(() => null)));
+
+  async function toggleDesktop(enabled: boolean) {
+    try {
+      desktop = await backend.setDesktopIntegration(enabled);
+      needsRestart = desktop === "enabled";
+    } catch (e) {
+      app.error = app.describe(e);
+      desktop = await backend.desktopIntegration().catch(() => null);
+    }
+  }
 
   const hours = Array.from({ length: 25 }, (_, hour) => hour);
   const hourLabel = (hour: number) => (hour === 24 ? "24:00" : formatTime(hour * 60));
@@ -94,6 +112,29 @@
         {/each}
       </div>
     </section>
+
+    {#if desktop}
+      <section class="grid gap-2">
+        <h3 class="font-medium">{app.t.desktop}</h3>
+        <label class="flex items-center gap-2 {desktop === 'unavailable' ? 'text-muted-foreground' : ''}">
+          <input
+            id="desktop-integration"
+            type="checkbox"
+            class="accent-primary size-4"
+            checked={desktop === "enabled"}
+            disabled={desktop === "unavailable"}
+            onchange={(e) => toggleDesktop(e.currentTarget.checked)}
+          />
+          {app.t.desktopIntegration}
+        </label>
+        <p class="text-muted-foreground">
+          {desktop === "unavailable" ? app.t.desktopUnavailable : app.t.desktopHint}
+        </p>
+        {#if needsRestart}
+          <p class="font-medium" role="status">{app.t.desktopRestart}</p>
+        {/if}
+      </section>
+    {/if}
 
     <section class="grid gap-2">
       <h3 class="font-medium">{app.t.weekView}</h3>

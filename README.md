@@ -56,6 +56,8 @@ On first start, enter your email address and your API key. You can find the key 
 - *Empty window or crash, mostly on Wayland:* try `GDK_BACKEND=x11` or
   `WEBKIT_DISABLE_DMABUF_RENDERER=1` in front of the command. The app is developed on X11 and has
   not been tested much on Wayland.
+- *The dock or taskbar shows a cogwheel instead of the icon:* turn on *Show in the application
+  menu* in the settings and restart the app.
 - *You have to sign in every time:* the app needs a running keyring such as GNOME Keyring or
   KWallet.
 

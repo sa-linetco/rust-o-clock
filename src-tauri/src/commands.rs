@@ -6,6 +6,7 @@ use tauri::{State, async_runtime::spawn_blocking};
 use crate::{
     api::{Client, DEFAULT_URL},
     credentials::{self, Credentials},
+    desktop,
     error::{Error, Result},
     models::{
         Absence, AbsenceInput, Customer, Entry, EntryChanges, Holiday, NewEntry, Project, Service,
@@ -232,4 +233,16 @@ pub fn load_settings() -> Result<SettingsInfo> {
 #[tauri::command]
 pub fn save_settings(settings: Settings) -> Result<()> {
     settings::save(&settings::path(), &settings)
+}
+
+#[tauri::command]
+pub fn desktop_integration() -> desktop::State {
+    desktop::Paths::from_env().state()
+}
+
+#[tauri::command]
+pub fn set_desktop_integration(enabled: bool) -> Result<desktop::State> {
+    let paths = desktop::Paths::from_env();
+    paths.set(enabled)?;
+    Ok(paths.state())
 }

@@ -66,7 +66,9 @@ Deutsch und Englisch, X11 und Wayland.
 
 **Verhalten:** Ein erneuter Start holt das vorhandene Fenster nach vorn. Gibt es einen
 Infobereich für Tray-Symbole, blendet Schließen das Fenster nur aus, das Tray-Menü holt es zurück
-oder beendet die App. Ohne Infobereich beendet Schließen die App. Daten werden beim Öffnen, bei Fokus nach längerer Pause, beim Wechsel des Zeitraums und nach
+oder beendet die App. Ohne Infobereich beendet Schließen die App.
+Auf Wunsch trägt sich das AppImage mit Icon ins Anwendungsmenü ein, damit Dock und Taskleiste es
+erkennen. Ein verschobenes AppImage wird beim Start nachgetragen. Daten werden beim Öffnen, bei Fokus nach längerer Pause, beim Wechsel des Zeitraums und nach
 Änderungen geladen.
 
 ## Zurückgestellt

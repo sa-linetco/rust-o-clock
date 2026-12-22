@@ -25,7 +25,7 @@ afterEach(() => {
 
 test("fragt ohne gespeicherte Zugangsdaten nach der Anmeldung", async () => {
   mockIPC((command) =>
-    command === "load_settings" ? settings : null,
+    command === "load_settings" ? settings : command === "desktop_integration" ? "unavailable" : null,
   );
   render(App);
   expect(await screen.findByRole("button", { name: "Verbinden" })).toBeTruthy();

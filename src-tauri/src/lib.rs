@@ -3,6 +3,7 @@ use tracing_subscriber::EnvFilter;
 mod api;
 mod commands;
 mod credentials;
+mod desktop;
 mod error;
 mod models;
 mod settings;
@@ -20,7 +21,10 @@ pub fn run() {
         .plugin(tauri_plugin_single_instance::init(|app, _, _| {
             tray::show_window(app);
         }))
-        .setup(|app| Ok(tray::create(app.handle())?))
+        .setup(|app| {
+            desktop::Paths::from_env().refresh();
+            Ok(tray::create(app.handle())?)
+        })
         .on_window_event(tray::on_window_event)
         .manage(commands::AppState::default())
         .invoke_handler(tauri::generate_handler![
@@ -40,6 +44,8 @@ pub fn run() {
             commands::load_work_schedule,
             commands::load_settings,
             commands::save_settings,
+            commands::desktop_integration,
+            commands::set_desktop_integration,
         ])
         .run(tauri::generate_context!())
         .expect("rust-o-clock konnte nicht gestartet werden");
