@@ -717,6 +717,26 @@ test("stellt Zeitraum, Wochenende und Sprache um", async () => {
   });
 });
 
+test("trägt das AppImage auf Wunsch ins Anwendungsmenü ein", async () => {
+  // Der UI-Test setzt XDG_DATA_HOME auf /tmp/data.
+  const entry = "/tmp/data/applications/rust-o-clock.desktop";
+  const icon = "/tmp/data/icons/hicolor/256x256/apps/rust-o-clock.png";
+  await button("Settings").click();
+  const toggle = app.$("#desktop-integration");
+  await toggle.waitForDisplayed();
+  expect(await toggle.isSelected()).toBe(false);
+  await toggle.click();
+  await app.waitUntil(() => existsSync(entry));
+  expect(readFileSync(entry, "utf8")).toContain(`Exec="${join(appDir, "rust-o-clock.AppImage")}"`);
+  expect(existsSync(icon)).toBe(true);
+  expect(await app.$("[role=status]").getProperty("textContent")).toContain("restart");
+  await toggle.click();
+  await app.waitUntil(() => !existsSync(entry));
+  expect(existsSync(icon)).toBe(false);
+  await app.keys(Key.Escape);
+  await dialogClosed();
+});
+
 test("wechselt zwischen heller und dunkler Darstellung", async () => {
   const isDark = () => app.execute(() => document.documentElement.classList.contains("dark"));
   await button("Settings").click();

@@ -1,12 +1,13 @@
-use tauri::Manager;
 use tracing_subscriber::EnvFilter;
 
 mod api;
 mod commands;
 mod credentials;
+mod desktop;
 mod error;
 mod models;
 mod settings;
+mod tray;
 
 pub fn run() {
     tracing_subscriber::fmt()
@@ -18,11 +19,13 @@ pub fn run() {
     tauri::Builder::default()
         // Ein zweiter Start holt das vorhandene Fenster nach vorn.
         .plugin(tauri_plugin_single_instance::init(|app, _, _| {
-            if let Some(window) = app.get_webview_window("main") {
-                let _ = window.unminimize();
-                let _ = window.set_focus();
-            }
+            tray::show_window(app);
         }))
+        .setup(|app| {
+            desktop::Paths::from_env().refresh();
+            Ok(tray::create(app.handle())?)
+        })
+        .on_window_event(tray::on_window_event)
         .manage(commands::AppState::default())
         .invoke_handler(tauri::generate_handler![
             commands::env_user,
@@ -41,6 +44,8 @@ pub fn run() {
             commands::load_work_schedule,
             commands::load_settings,
             commands::save_settings,
+            commands::desktop_integration,
+            commands::set_desktop_integration,
         ])
         .run(tauri::generate_context!())
         .expect("rust-o-clock konnte nicht gestartet werden");
