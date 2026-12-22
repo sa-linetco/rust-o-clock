@@ -1,4 +1,3 @@
-use tauri::Manager;
 use tracing_subscriber::EnvFilter;
 
 mod api;
@@ -7,6 +6,7 @@ mod credentials;
 mod error;
 mod models;
 mod settings;
+mod tray;
 
 pub fn run() {
     tracing_subscriber::fmt()
@@ -18,11 +18,10 @@ pub fn run() {
     tauri::Builder::default()
         // Ein zweiter Start holt das vorhandene Fenster nach vorn.
         .plugin(tauri_plugin_single_instance::init(|app, _, _| {
-            if let Some(window) = app.get_webview_window("main") {
-                let _ = window.unminimize();
-                let _ = window.set_focus();
-            }
+            tray::show_window(app);
         }))
+        .setup(|app| Ok(tray::create(app.handle())?))
+        .on_window_event(tray::on_window_event)
         .manage(commands::AppState::default())
         .invoke_handler(tauri::generate_handler![
             commands::env_user,

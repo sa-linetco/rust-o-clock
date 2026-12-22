@@ -1,3 +1,5 @@
+<img src="src-tauri/icons/128x128.png" alt="" width="96" align="right">
+
 # rust-o-clock
 
 **English** · [Deutsch](README.de.md)
@@ -26,6 +28,7 @@ keyboard.
 - **Colors per customer and project.** Clockodo itself only has one color per customer.
 - **Absences:** vacation, overtime reduction, sick days and off-site work, plus public holidays
 - **Tidy lists:** hide customers, projects and services you never book on
+- **Stays at hand:** closing the window keeps the app in the system tray, if your desktop has one
 - Light and dark mode, English and German
 
 It is meant for tracking your own time. There is no stopwatch, no offline mode and no reporting or

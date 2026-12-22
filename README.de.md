@@ -1,3 +1,5 @@
+<img src="src-tauri/icons/128x128.png" alt="" width="96" align="right">
+
 # rust-o-clock
 
 [English](README.md) · **Deutsch**
@@ -27,6 +29,7 @@ und kopierst.
 - **Farben je Kunde und Projekt.** Clockodo selbst kennt nur eine Farbe je Kunde.
 - **Abwesenheiten:** Urlaub, Überstundenabbau, Krankheit und Arbeit außer Haus, dazu Feiertage
 - **Aufgeräumte Listen:** Kunden, Projekte und Leistungen ausblenden, auf die du nie buchst
+- **Bleibt griffbereit:** Schließen behält die App im System-Tray, wenn der Desktop eines hat
 - Hell und dunkel, Deutsch und Englisch
 
 Die App ist für deine eigenen Zeiten gedacht. Eine Stoppuhr, einen Offline-Modus, Auswertungen oder
