@@ -12,9 +12,9 @@
 
   let { onclose }: { onclose: () => void } = $props();
 
-  /** Lebt in Dateien im Benutzerordner, nicht in der Konfiguration */
+  /** Lives in files in the user's home, not in the configuration */
   let desktop = $state<backend.DesktopIntegration | null>(null);
-  /** Manche Docks ordnen ein schon offenes Fenster erst nach einem Neustart zu. */
+  /** Some docks only match an already open window after a restart. */
   let needsRestart = $state(false);
   onMount(async () => (desktop = await backend.desktopIntegration().catch(() => null)));
 
@@ -73,7 +73,7 @@
       {/each}
     </div>
 
-    <!-- Der Rand lässt Platz für Fokusringe, die sonst abgeschnitten würden. -->
+    <!-- The padding leaves room for focus rings that would be clipped otherwise. -->
     <div class="-mx-1 flex min-h-0 min-w-0 flex-col gap-4 overflow-x-hidden overflow-y-auto p-1">
     {#if tab === "general"}
 

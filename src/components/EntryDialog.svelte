@@ -38,7 +38,7 @@
   }: {
     mode: "new" | "edit" | "duplicate";
     entry?: Entry;
-    /** Im Kalender gewählter Zeitraum */
+    /** Range chosen in the calendar */
     slot?: Span;
     onclose: () => void;
   } = $props();
@@ -50,7 +50,7 @@
     const [start, now] = slot
       ? [slot.start, slot.end % 1440]
       : suggestTimes(day, app.entriesByDay.get(day) ?? [], new Date());
-    // Ein Duplikat behält die Dauer und schließt an den letzten Eintrag an.
+    // A duplicate keeps the duration and starts where the last entry ends.
     const end = source ? (start + spanMinutes(source.start, source.end)) % 1440 : now;
     return {
       customerId: source?.customerId ?? null,
@@ -83,7 +83,7 @@
   const endMinutes = $derived(parseTime(end));
   const day = $derived(parseDate(date, new Date().getFullYear()));
 
-  /** Ausgeblendetes erscheint nur, solange es ausgewählt ist. */
+  /** Hidden items only appear while they are selected. */
   const activityOptions = $derived.by((): Option[] => {
     const original = first.customerId && app.activity(first.customerId, first.projectId);
     const activities = app.activities.filter(
@@ -151,7 +151,7 @@
     if (minutes !== null && startMinutes !== null) end = formatTime(startMinutes + minutes);
   }
 
-  /** Bringt Kurzformen wie "930" beim Verlassen des Feldes in Normalform. */
+  /** Normalizes short forms like "930" when leaving the field. */
   function normalize() {
     if (startMinutes !== null) start = formatTime(startMinutes);
     if (endMinutes !== null) end = formatTime(endMinutes);
@@ -203,7 +203,7 @@
 </script>
 
 <Dialog.Root open onOpenChange={(open) => !open && onclose()}>
-  <!-- Ein gewohnheitsmäßiger Doppelklick ins Raster soll das Formular nicht gleich schließen. -->
+  <!-- A double click out of habit should not close the form right away. -->
   <Dialog.Content
     onInteractOutside={(event) => performance.now() - openedAt < 500 && event.preventDefault()}
     class="max-h-[calc(100dvh-2rem)] overflow-x-hidden overflow-y-auto sm:max-w-lg"

@@ -43,7 +43,7 @@ export const en: Messages = {
   noMatches: "Nothing found.",
   nextDayHint: "Ends on the following day.",
   fillAll: "Please fill in customer, service, date, start and end.",
-  /** Reihenfolge wie die Nummern in Clockodo, beginnend bei 1 */
+  /** Same order as the numbers in Clockodo, starting at 1 */
   absenceTypes: [
     "Vacation",
     "Special leave",

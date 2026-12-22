@@ -1,4 +1,4 @@
-# Entwicklungsumgebung: enthält Toolchains und Systembibliotheken, keinen Quellcode.
+# Development environment: contains toolchains and system libraries, no source code.
 FROM node:26-bookworm-slim AS node
 
 FROM rust:1.100-bookworm AS tauri-driver
@@ -35,7 +35,7 @@ RUN ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
     && ln -s ../lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx \
     && rustup component add rustfmt clippy
 
-# Gleiche UID/GID wie auf dem Host, damit erzeugte Dateien nicht root gehören.
+# Same UID/GID as on the host, so created files don't belong to root.
 ARG UID=1000
 ARG GID=1000
 RUN groupadd --non-unique --gid "$GID" dev \

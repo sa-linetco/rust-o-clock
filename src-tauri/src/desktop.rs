@@ -1,5 +1,5 @@
-//! Eintrag im Anwendungsmenü für das AppImage. Ohne ihn kennen Dock und Taskleiste das Icon
-//! nicht und zeigen ein Zahnrad. Die App legt ihn nur an, wenn man es einschaltet.
+//! Application menu entry for the AppImage. Without it, docks and taskbars don't know the
+//! icon and show a cogwheel. The app only creates it when the user turns it on.
 
 use std::{
     env, fs, io,
@@ -9,7 +9,7 @@ use std::{
 use crate::error::{Error, Result};
 
 const NAME: &str = "rust-o-clock";
-/// Kennzeichnet Dateien, die die App selbst angelegt hat und wieder löschen darf.
+/// Marks files the app created itself and may delete again.
 const MARKER: &str = "X-Rust-O-Clock-Managed=true";
 
 const ICONS: [(&str, &[u8]); 5] = [
@@ -23,7 +23,7 @@ const ICONS: [(&str, &[u8]); 5] = [
 #[derive(Debug, Clone, Copy, PartialEq, serde::Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum State {
-    /// Nur ein AppImage lässt sich eintragen, nicht die Entwicklungsversion.
+    /// Only an AppImage can be added, not the development build.
     Unavailable,
     Disabled,
     Enabled,
@@ -80,17 +80,17 @@ impl Paths {
         } else {
             self.disable()
         };
-        result.map_err(|e| Error::Settings(format!("Anwendungsmenü: {e}")))
+        result.map_err(|e| Error::Settings(format!("application menu: {e}")))
     }
 
     fn enable(&self) -> io::Result<()> {
         let appimage = self.appimage.as_deref().ok_or_else(|| {
-            io::Error::new(io::ErrorKind::Unsupported, "läuft nicht als AppImage")
+            io::Error::new(io::ErrorKind::Unsupported, "not running as an AppImage")
         })?;
         if self.entry().exists() && !self.is_ours() {
             return Err(io::Error::new(
                 io::ErrorKind::AlreadyExists,
-                format!("{} gehört nicht zu rust-o-clock", self.entry().display()),
+                format!("{} does not belong to rust-o-clock", self.entry().display()),
             ));
         }
         for (size, png) in ICONS {
@@ -99,7 +99,7 @@ impl Paths {
         write(&self.entry(), desktop_entry(appimage).as_bytes())
     }
 
-    /// Entfernt nur, was die App selbst angelegt hat.
+    /// Only removes what the app created itself.
     fn disable(&self) -> io::Result<()> {
         if !self.is_ours() {
             return Ok(());
@@ -114,7 +114,7 @@ impl Paths {
         Ok(())
     }
 
-    /// Nach dem Verschieben des AppImage zeigt der Eintrag sonst ins Leere.
+    /// Otherwise the entry points nowhere after the AppImage was moved.
     pub fn refresh(&self) {
         let Some(appimage) = &self.appimage else {
             return;
@@ -124,7 +124,7 @@ impl Paths {
             && current != desktop_entry(appimage)
             && let Err(e) = self.enable()
         {
-            tracing::warn!("Anwendungsmenü nicht aktualisiert: {e}");
+            tracing::warn!("application menu entry not updated: {e}");
         }
     }
 }
@@ -138,8 +138,8 @@ fn write(path: &Path, content: &[u8]) -> io::Result<()> {
     fs::rename(&temp, path)
 }
 
-/// Pfade in Exec stehen in Anführungszeichen, darin werden `"`, `` ` ``, `$` und `\`
-/// maskiert (Desktop Entry Specification).
+/// Paths in Exec are quoted, and `"`, `` ` ``, `$` and `\` are escaped inside the quotes
+/// (Desktop Entry Specification).
 fn desktop_entry(appimage: &Path) -> String {
     let path = appimage.display().to_string();
     let mut quoted = String::new();
@@ -149,7 +149,7 @@ fn desktop_entry(appimage: &Path) -> String {
         }
         quoted.push(c);
     }
-    // In Werten des Formats ist auch der Backslash selbst noch einmal zu verdoppeln.
+    // Values of the format need every backslash doubled once more.
     let exec = quoted.replace('\\', "\\\\");
     format!(
         "[Desktop Entry]\n\
@@ -180,13 +180,13 @@ mod tests {
     #[test]
     fn adds_and_removes_entry_and_icons() {
         let dir = tempfile::tempdir().unwrap();
-        let paths = paths(dir.path(), Some("Mein Ordner/app.AppImage"));
+        let paths = paths(dir.path(), Some("My folder/app.AppImage"));
         assert_eq!(paths.state(), State::Disabled);
 
         paths.set(true).unwrap();
         assert_eq!(paths.state(), State::Enabled);
         let entry = fs::read_to_string(paths.entry()).unwrap();
-        let path = dir.path().join("Mein Ordner/app.AppImage");
+        let path = dir.path().join("My folder/app.AppImage");
         assert!(entry.contains(&format!("Exec=\"{}\"\n", path.display())));
         assert!(entry.contains("StartupWMClass=rust-o-clock\n"));
         assert!(paths.icon("256x256").exists());
@@ -200,23 +200,23 @@ mod tests {
     #[test]
     fn follows_a_moved_appimage() {
         let dir = tempfile::tempdir().unwrap();
-        paths(dir.path(), Some("alt.AppImage")).set(true).unwrap();
-        paths(dir.path(), Some("neu.AppImage")).refresh();
+        paths(dir.path(), Some("old.AppImage")).set(true).unwrap();
+        paths(dir.path(), Some("new.AppImage")).refresh();
         let entry = fs::read_to_string(paths(dir.path(), None).entry()).unwrap();
-        assert!(entry.contains("neu.AppImage"));
-        assert!(!entry.contains("alt.AppImage"));
+        assert!(entry.contains("new.AppImage"));
+        assert!(!entry.contains("old.AppImage"));
     }
 
     #[test]
     fn leaves_foreign_entries_alone() {
         let dir = tempfile::tempdir().unwrap();
         let paths = paths(dir.path(), Some("app.AppImage"));
-        write(&paths.entry(), b"[Desktop Entry]\nName=Fremd\n").unwrap();
+        write(&paths.entry(), b"[Desktop Entry]\nName=Foreign\n").unwrap();
         assert!(paths.set(true).is_err());
         paths.set(false).unwrap();
         assert_eq!(
             fs::read_to_string(paths.entry()).unwrap(),
-            "[Desktop Entry]\nName=Fremd\n"
+            "[Desktop Entry]\nName=Foreign\n"
         );
     }
 

@@ -23,7 +23,7 @@ afterEach(() => {
   clearMocks();
 });
 
-test("fragt ohne gespeicherte Zugangsdaten nach der Anmeldung", async () => {
+test("asks for sign-in without stored credentials", async () => {
   mockIPC((command) =>
     command === "load_settings" ? settings : command === "desktop_integration" ? "unavailable" : null,
   );
@@ -31,7 +31,7 @@ test("fragt ohne gespeicherte Zugangsdaten nach der Anmeldung", async () => {
   expect(await screen.findByRole("button", { name: "Verbinden" })).toBeTruthy();
 });
 
-test("nennt den Grund, wenn die Anmeldung nicht wiederhergestellt werden kann", async () => {
+test("names the reason when the session cannot be restored", async () => {
   mockIPC((command) => {
     if (command === "env_user") return "a@example.com";
     if (command === "restore_session") throw { kind: "network", message: "offline" };

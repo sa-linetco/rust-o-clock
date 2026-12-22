@@ -8,7 +8,7 @@ const ref = (customer_id: number, project_id: number | null) => ({
   project: null,
 });
 
-test("blendet Kombinationen einzeln und ohne Dubletten aus und wieder ein", () => {
+test("hides and shows combinations one by one without duplicates", () => {
   let hidden = setVisible([], [ref(1, null), ref(1, 5)], false);
   hidden = setVisible(hidden, [ref(1, 5), ref(2, 7)], false);
   expect(hidden).toHaveLength(3);

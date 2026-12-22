@@ -25,13 +25,13 @@
     days: Day[];
     columns: string;
     dayClass: (day: Day) => string;
-    /** Schließt der aktuelle Klick nur eine offene Karte? */
+    /** Does the current click only close an open card? */
     isClosing: () => boolean;
     cardOpen?: boolean;
     oncreateabsence: (from: Day, to: Day) => void;
   } & AbsenceActions = $props();
 
-  /** Mit der Maus aufgezogener Zeitraum als Spaltennummern */
+  /** Range drawn with the mouse, as column numbers */
   let range = $state.raw<{ from: number; to: number } | null>(null);
   let details = $state.raw<{ id: number; anchor: HTMLElement; focus: boolean } | null>(null);
 
@@ -75,7 +75,7 @@
     range = null;
   }
 
-  /** Mausklicks erledigt `finish`, hier geht es um Tastatur und Touch. */
+  /** `finish` handles mouse clicks, this is for keyboard and touch. */
   function onclick(event: MouseEvent, day: Day) {
     const isTouch = event instanceof PointerEvent && event.pointerType === "touch";
     if (event.detail === 0 || (isTouch && !isClosing())) oncreateabsence(day, day);
@@ -108,7 +108,7 @@
       <span class="opacity-0 [button:hover>&]:opacity-100">{holidaysOn(column) ? "" : `+ ${app.t.absence}`}</span>
     </button>
   {/each}
-  <!-- Klicks gehen an den Tag darunter, dort steht auch der volle Name als Hinweis. -->
+  <!-- Clicks go to the day below, which also shows the full name as a tooltip. -->
   {#each holidays as bar (`${bar.column}-${bar.lane}`)}
     <span
       class="bg-foreground/12 pointer-events-none z-[1] mx-0.5 my-0.5 min-w-0 truncate rounded-[5px] px-2 text-xs leading-5.5 font-medium"

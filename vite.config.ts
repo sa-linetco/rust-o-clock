@@ -7,7 +7,7 @@ export default defineConfig({
   plugins: [tailwindcss(), svelte()],
   resolve: {
     alias: { $lib: fileURLToPath(new URL("./src/lib", import.meta.url)) },
-    // Komponententests brauchen den Browser-Build von Svelte.
+    // Component tests need the browser build of Svelte.
     conditions: process.env.VITEST ? ["browser"] : undefined,
   },
   clearScreen: false,

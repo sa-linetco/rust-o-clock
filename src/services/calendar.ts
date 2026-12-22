@@ -1,19 +1,19 @@
 import type { Entry } from "../types";
 import { addDays, type Day, toDate } from "./time";
 
-/** Ein Eintrag im Raster eines Tages, Zeiten in Minuten seit Mitternacht. */
+/** An entry in a day's grid, times in minutes since midnight. */
 export interface Block {
   entry: Entry;
   start: number;
   end: number;
-  /** Spur und Anzahl der Spuren, wenn sich Einträge überschneiden */
+  /** Lane and number of lanes when entries overlap */
   lane: number;
   lanes: number;
 }
 
 /**
- * Zeiteinträge eines Tages. Einträge über Mitternacht erscheinen an beiden Tagen,
- * eine laufende Uhr reicht bis jetzt.
+ * Time entries of a day. Entries across midnight appear on both days,
+ * a running clock extends to now.
  */
 export function blocksOf(day: Day, entries: Entry[], now: Date): Block[] {
   const midnight = toDate(day).getTime();
@@ -38,7 +38,7 @@ export function blocksOf(day: Day, entries: Entry[], now: Date): Block[] {
   return blocks;
 }
 
-/** Überschneidende Einträge teilen sich die Spaltenbreite. */
+/** Overlapping entries share the column width. */
 function assignLanes(blocks: Block[]) {
   let group: Block[] = [];
   let laneEnds: number[] = [];
@@ -57,7 +57,7 @@ function assignLanes(blocks: Block[]) {
   finish();
 }
 
-/** Samstag und Sonntag nur auf Wunsch oder wenn dort etwas gebucht ist. */
+/** Saturday and Sunday only if wanted or if something is booked there. */
 export function visibleDays(
   week: Day[],
   showWeekend: boolean,
@@ -69,7 +69,7 @@ export function visibleDays(
   });
 }
 
-/** Eingestellter Zeitraum in vollen Stunden, erweitert um Buchungen außerhalb. */
+/** Configured range in full hours, extended by bookings outside of it. */
 export function hourRange(blocks: Block[], dayStart: number, dayEnd: number): [number, number] {
   return [
     Math.min(dayStart, ...blocks.map((b) => Math.floor(b.start / 60))),
@@ -85,15 +85,15 @@ export interface Span {
 
 export type DragKind = "move" | "start" | "end" | "create";
 
-/** Raster in Minuten für Ziehen und Klicken */
+/** Grid in minutes for dragging and clicking */
 export const STEP = 15;
 
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(value, max));
 const snap = (minutes: number) => Math.round(minutes / STEP) * STEP;
 
 /**
- * Zeitraum, der beim Ziehen entsteht. `grabbed` und `minutes` sind die Zeiten unter dem
- * Zeiger am Anfang und jetzt, `min` und `max` begrenzen das sichtbare Raster.
+ * Range that results from dragging. `grabbed` and `minutes` are the times under the pointer
+ * at the start and now, `min` and `max` bound the visible grid.
  */
 export function dragged(
   kind: DragKind,
@@ -113,7 +113,7 @@ export function dragged(
       end: clamp(Math.ceil(minutes / STEP) * STEP, anchor + STEP, max),
     };
   }
-  // Wer nur den Tag wechselt oder zurückzieht, behält krumme Zeiten wie 09:07.
+  // Changing only the day, or dragging back, keeps odd times like 09:07.
   if (kind === "move") {
     const moved = shift === 0 ? start : clamp(snap(start + shift), min, max - (end - start));
     return { day, start: moved, end: moved + end - start };

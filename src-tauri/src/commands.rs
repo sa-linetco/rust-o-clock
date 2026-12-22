@@ -35,7 +35,7 @@ impl AppState {
 pub struct SessionInfo {
     user: User,
     email: String,
-    /// Falls die Zugangsdaten nur bis zum Beenden gelten: der Grund dafür.
+    /// Why the credentials are only kept until the app quits, if they are.
     keyring_error: Option<String>,
 }
 
@@ -76,13 +76,13 @@ async fn connect(credentials: Credentials) -> Result<Session> {
     })
 }
 
-/// E-Mail-Adresse aus der `.env`, um die Anmeldung vorzubelegen. Der Schlüssel bleibt hier.
+/// Email address from `.env` to prefill the login form. The key stays in the backend.
 #[tauri::command]
 pub fn env_user() -> Option<String> {
     credentials::from_env().map(|c| c.user)
 }
 
-/// Meldet mit den Zugangsdaten aus `.env` oder sonst aus dem Schlüsselbund an.
+/// Signs in with the credentials from `.env`, or else from the keyring.
 #[tauri::command]
 pub async fn restore_session(state: State<'_, AppState>) -> Result<Option<SessionInfo>> {
     let credentials = match credentials::from_env() {
@@ -101,8 +101,8 @@ pub async fn restore_session(state: State<'_, AppState>) -> Result<Option<Sessio
     }))
 }
 
-/// Prüft die Zugangsdaten und speichert sie nur, wenn Clockodo sie annimmt.
-/// Ein leerer Schlüssel steht für den aus der `.env`, der nicht zusätzlich gespeichert wird.
+/// Checks the credentials and only stores them if Clockodo accepts them.
+/// An empty key stands for the one from `.env`, which is not stored in addition.
 #[tauri::command]
 pub async fn login(state: State<'_, AppState>, user: String, key: String) -> Result<SessionInfo> {
     let mut credentials = Credentials {
@@ -207,7 +207,7 @@ pub async fn remove_absence(state: State<'_, AppState>, id: i64) -> Result<()> {
     state.session()?.client.remove_absence(id).await
 }
 
-/// Sollstunden und Feiertage eines Jahres
+/// Target hours and public holidays of a year
 #[tauri::command]
 pub async fn load_work_schedule(state: State<'_, AppState>, year: i32) -> Result<WorkSchedule> {
     let session = state.session()?;

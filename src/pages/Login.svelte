@@ -9,7 +9,7 @@
   let busy = $state(false);
   let error = $state<string | null>(null);
 
-  /** Ohne Eingabe nimmt das Backend den Schlüssel aus der .env. */
+  /** Without input, the backend uses the key from .env. */
   const keyFromEnv = $derived(app.envUser !== null && user.trim() === app.envUser);
 
   async function submit(event: SubmitEvent) {

@@ -14,7 +14,7 @@
 
   $effect.pre(() => {
     document.documentElement.classList.toggle("dark", app.dark);
-    // Auch Auswahlfelder und Scrollbalken
+    // Also applies to select fields and scrollbars
     document.documentElement.style.colorScheme = app.dark ? "dark" : "light";
   });
 </script>

@@ -2,20 +2,20 @@ use serde::{Serialize, Serializer, ser::SerializeStruct};
 
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
-    #[error("Nicht angemeldet")]
+    #[error("not signed in")]
     NotLoggedIn,
-    #[error("Anmeldung abgelehnt")]
+    #[error("sign-in rejected")]
     Unauthorized,
-    #[error("Clockodo ist nicht erreichbar: {0}")]
+    #[error("Clockodo is unreachable: {0}")]
     Network(String),
-    /// Von Clockodo gemeldeter Fehler, der Text ist für Menschen gedacht.
+    /// Error reported by Clockodo, its text is meant for humans.
     #[error("{0}")]
     Api(String),
-    #[error("In diesem Zeitraum gibt es schon eine Abwesenheit")]
+    #[error("there is already an absence in this period")]
     AbsenceCollision,
-    #[error("Schlüsselbund: {0}")]
+    #[error("keyring: {0}")]
     Keyring(String),
-    #[error("Konfigurationsdatei: {0}")]
+    #[error("configuration file: {0}")]
     Settings(String),
 }
 

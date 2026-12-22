@@ -17,7 +17,7 @@ const rule = (project_id: number | null, color: string) => ({
   color,
 });
 
-test("unterscheidet Projekte desselben Kunden", () => {
+test("tells apart projects of the same customer", () => {
   let rules = withRule([], rule(5, "#111111"));
   rules = withRule(rules, rule(null, "#222222"));
   rules = withRule(rules, rule(5, "#333333"));
@@ -27,18 +27,18 @@ test("unterscheidet Projekte desselben Kunden", () => {
   expect(findRule(withoutRule(rules, 1, 5), 1, 5)).toBeUndefined();
 });
 
-test("prüft Farbeingaben", () => {
+test("validates color input", () => {
   expect(normalizeHex("ABC")).toBe("#aabbcc");
   expect(normalizeHex(" #A1b2C3 ")).toBe("#a1b2c3");
   expect(normalizeHex("rot")).toBeNull();
 });
 
-test("wählt lesbare Schrift auf hellen und dunklen Farben", () => {
+test("picks readable text on light and dark colors", () => {
   expect(textColorOn("#f2b417")).toBe("#000000");
   expect(textColorOn("#123456")).toBe("#ffffff");
 });
 
-test("passt nur Farben an, die sonst im Hintergrund verschwinden", () => {
+test("only adjusts colors that would blend into the background", () => {
   for (const preset of PRESETS) {
     expect(visibleOn(preset, true)).toBe(preset);
     expect(visibleOn(preset, false)).toBe(preset);

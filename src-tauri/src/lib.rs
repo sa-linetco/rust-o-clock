@@ -17,7 +17,7 @@ pub fn run() {
         .init();
 
     tauri::Builder::default()
-        // Ein zweiter Start holt das vorhandene Fenster nach vorn.
+        // A second start brings the existing window to the front.
         .plugin(tauri_plugin_single_instance::init(|app, _, _| {
             tray::show_window(app);
         }))
@@ -48,5 +48,5 @@ pub fn run() {
             commands::set_desktop_integration,
         ])
         .run(tauri::generate_context!())
-        .expect("rust-o-clock konnte nicht gestartet werden");
+        .expect("failed to start rust-o-clock");
 }

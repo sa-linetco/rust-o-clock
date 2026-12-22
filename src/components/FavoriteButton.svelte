@@ -16,7 +16,7 @@
   } = $props();
 </script>
 
-<!-- Der Ring hebt sich in beiden Farbmodi von jeder Projektfarbe ab. -->
+<!-- The ring stands out from any project color in both light and dark mode. -->
 <button
   type="button"
   class="ring-offset-popover h-9 min-w-9 rounded-full px-2.5 text-sm font-semibold ring-offset-2 outline-none focus-visible:ring-2 focus-visible:ring-blue-500 aria-pressed:ring-3 {selected

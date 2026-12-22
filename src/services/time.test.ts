@@ -39,24 +39,24 @@ test.each([
   ["31.2.2026", null],
 ])("parseDate(%s)", (input, expected) => expect(parseDate(input, 2026)).toBe(expected));
 
-describe("Wochen", () => {
-  test("beginnen je nach Konto am Montag oder Sonntag", () => {
+describe("weeks", () => {
+  test("start on Monday or Sunday depending on the account", () => {
     expect(weekOf("2026-12-20", true)[0]).toBe("2026-12-14");
     expect(weekOf("2026-12-20", false)[0]).toBe("2026-12-20");
   });
 
-  test("überspringen bei der Zeitumstellung keinen Tag", () => {
+  test("skip no day when the clocks change", () => {
     expect(addDays("2026-03-28", 2)).toBe("2026-03-30");
     expect(new Set(weekOf("2026-10-25", true)).size).toBe(7);
   });
 });
 
-test("rechnet lokale Zeit mit Sommerzeit nach UTC um", () => {
+test("converts local time with daylight saving time to UTC", () => {
   expect(toUtc("2026-12-20", 540)).toBe("2026-12-20T08:00:00Z");
   expect(toUtc("2026-07-20", 540)).toBe("2026-07-20T07:00:00Z");
 });
 
-test("formatiert über Mitternacht", () => {
+test("formats across midnight", () => {
   expect(formatTime(1500)).toBe("01:00");
   expect(formatDuration(605)).toBe("10:05");
 });

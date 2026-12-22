@@ -1,7 +1,7 @@
 import type { Entry, EntryChanges, NewEntry } from "../types";
 import { type Day, minutesOfDay, toDay, toUtc } from "./time";
 
-/** Eingaben des Formulars. Ein Ende vor dem Start liegt am Folgetag. */
+/** Form input. An end before the start is on the next day. */
 export interface EntryForm {
   customerId: number | null;
   projectId: number | null;
@@ -23,7 +23,7 @@ const DEFAULT_START = 9 * 60;
 
 export const entryDay = (entry: Entry): Day => toDay(new Date(entry.time_since));
 
-/** Nur abgeschlossene Zeiteinträge, also keine laufende Uhr und keine Pauschalen. */
+/** Only finished time entries, so no running clock and no lump sums. */
 export const isEditable = (entry: Entry): boolean => entry.type === 1 && entry.time_until !== null;
 
 export const byStart = (a: Entry, b: Entry) => a.time_since.localeCompare(b.time_since);
@@ -34,7 +34,7 @@ export const totalMinutes = (entries: Entry[]): number =>
 export const spanMinutes = (start: number, end: number): number =>
   end >= start ? end - start : end + 1440 - start;
 
-/** Neue Einträge schließen an den letzten des Tages an und enden heute zur aktuellen Zeit. */
+/** New entries start where the day's last one ends and, today, end at the current time. */
 export function suggestTimes(day: Day, dayEntries: Entry[], now: Date): [number, number | null] {
   const ends = dayEntries
     .filter((e) => isEditable(e) && toDay(new Date(e.time_until!)) === day)
@@ -56,7 +56,7 @@ export function toForm(entry: Entry): EntryForm {
   };
 }
 
-/** Eine Kopie von `source` behält das Teilprojekt, solange das Projekt gleich bleibt. */
+/** A copy of `source` keeps the subproject as long as the project stays the same. */
 export function toNewEntry(form: EntryForm, source?: Entry): NewEntry {
   const sameProject =
     source?.customers_id === form.customerId && source.projects_id === form.projectId;
@@ -72,8 +72,8 @@ export function toNewEntry(form: EntryForm, source?: Entry): NewEntry {
 }
 
 /**
- * Nur tatsächlich geänderte Felder. So bleiben Sekunden gestoppter Zeiten, der Status
- * "abgerechnet" und Teilprojekte erhalten, solange niemand sie anfasst.
+ * Only fields that actually changed. This keeps seconds of clocked times, the "billed"
+ * status and subprojects, as long as nobody touches them.
  */
 export function toChanges(
   entry: Entry,
@@ -100,7 +100,7 @@ export function toChanges(
   return changes;
 }
 
-/** Zuletzt verwendete Tätigkeiten ohne Dubletten, neueste zuerst. */
+/** Recently used activities without duplicates, newest first. */
 export function recentActivities(entries: Entry[], limit: number): Activity[] {
   const seen = new Map<string, Activity>();
   for (const e of [...entries].sort(byStart).reverse()) {

@@ -10,7 +10,7 @@ x-base: &base
   init: true
   volumes:
     - .:/app
-    # Clockodo-Zugangsdaten sind in den Containern nicht lesbar (Ausnahmen: "app" und "live").
+    # Clockodo credentials are not readable in the containers (except "app" and "live").
     - /dev/null:/app/.env:ro
     - node_modules:/app/node_modules
     - cargo:/cache/cargo
@@ -20,16 +20,16 @@ x-base: &base
 x-webkit: &webkit
   GDK_BACKEND: x11
   NO_AT_BRIDGE: "1"
-  # Rendern ohne GPU, damit der Container keinen Gerätezugriff braucht
+  # Render without a GPU, so the container needs no device access
   WEBKIT_DISABLE_DMABUF_RENDERER: "1"
   LIBGL_ALWAYS_SOFTWARE: "1"
 
 services:
-  # docker compose up: App mit Hot Reload, das Fenster erscheint auf dem Host-Desktop
+  # docker compose up: app with hot reload, the window appears on the host desktop
   app:
     <<: *base
     command: with-session sh -c "npm install && npm run tauri dev"
-    # Automatische Anmeldung, falls vorhanden
+    # Automatic sign-in, if present
     env_file:
       - path: .env
         required: false
@@ -48,7 +48,7 @@ services:
       - home:/home/dev
       - /tmp/.X11-unix:/tmp/.X11-unix:ro
 
-  # Typprüfung, Lints und Tests ohne Fenster
+  # Type check, lints and tests without a window
   test:
     <<: *base
     profiles: [tools]
@@ -56,7 +56,7 @@ services:
       sh -c "npm install && npm run check && npm test && npm run build && cd src-tauri
       && cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test"
 
-  # UI-Tests: echte App im virtuellen Bildschirm gegen einen Clockodo-Mock
+  # UI tests: the real app on a virtual display against a Clockodo mock
   e2e:
     <<: *base
     profiles: [tools]
@@ -64,17 +64,17 @@ services:
     shm_size: 1gb
     environment:
       <<: *webkit
-      # Eigener Schlüsselbund je Lauf, getrennt von dem der Entwicklungsumgebung
+      # Separate keyring per run, apart from the development one
       XDG_DATA_HOME: /tmp/data
 
-  # Legt im Konto aus .env einen Eintrag an, ändert ihn und löscht ihn wieder
+  # Creates, changes and deletes entries and absences in the account from .env
   live:
     <<: *base
     profiles: [tools]
     env_file: .env
     command: sh -c "mkdir -p dist && cd src-tauri && cargo test live_ -- --ignored"
 
-  # AppImage nach ./dist-appimage
+  # AppImage to ./dist-appimage
   build:
     <<: *base
     profiles: [tools]

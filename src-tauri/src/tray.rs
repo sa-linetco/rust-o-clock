@@ -7,11 +7,11 @@ use tauri::{
 
 use crate::settings;
 
-/// Über diesen Dienst zeigen Desktops unter Linux Tray-Symbole an.
+/// Linux desktops show tray icons through this service.
 const WATCHER: &str = "org.kde.StatusNotifierWatcher";
 
-/// Gibt es gerade einen Infobereich, der das Symbol anzeigt? Ohne ihn wäre ein verstecktes
-/// Fenster nicht mehr erreichbar, etwa unter GNOME ohne passende Erweiterung.
+/// Is there a tray that shows the icon right now? Without one, a hidden window could not be
+/// reached anymore, for example on GNOME without a matching extension.
 pub fn is_available() -> bool {
     zbus::blocking::Connection::session()
         .map(|connection| has_watcher(&connection))
@@ -34,8 +34,8 @@ pub fn show_window<R: Runtime>(app: &AppHandle<R>) {
     }
 }
 
-/// Unter Linux öffnet ein Klick auf das Symbol meist das Menü, andere Klicks meldet der
-/// Infobereich nicht. Deshalb steht "Fenster anzeigen" im Menü an erster Stelle.
+/// On Linux, clicking the icon usually opens the menu, and the tray reports no other clicks.
+/// That's why "Show window" is the first menu item.
 pub fn create<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
     let german = settings::load(&settings::path())
         .ok()
@@ -55,7 +55,7 @@ pub fn create<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
         ],
     )?;
     let tray = TrayIconBuilder::with_id("main")
-        // Eigene, vereinfachte Fassung, die auch in 16 bis 24 Pixeln lesbar bleibt
+        // Simplified version that stays readable at 16 to 24 pixels
         .icon(Image::from_bytes(include_bytes!("../icons/tray.png"))?)
         .tooltip("rust-o-clock")
         .menu(&menu)
@@ -78,7 +78,7 @@ pub fn create<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
     Ok(())
 }
 
-/// Schließen blendet das Fenster nur aus, solange das Tray-Symbol es zurückholen kann.
+/// Closing only hides the window while the tray icon can bring it back.
 pub fn on_window_event<R: Runtime>(window: &tauri::Window<R>, event: &WindowEvent) {
     if let WindowEvent::CloseRequested { api, .. } = event
         && is_available()
@@ -94,7 +94,7 @@ mod tests {
 
     use super::*;
 
-    /// Eigener D-Bus nur für den Test, damit der des Rechners unberührt bleibt
+    /// Private D-Bus just for the test, so the machine's bus stays untouched
     struct Bus(Child, String);
 
     impl Bus {
@@ -103,7 +103,7 @@ mod tests {
                 .args(["--session", "--nofork", "--print-address"])
                 .stdout(Stdio::piped())
                 .spawn()
-                .expect("dbus-daemon fehlt");
+                .expect("dbus-daemon is missing");
             let mut address = String::new();
             std::io::BufRead::read_line(
                 &mut std::io::BufReader::new(child.stdout.take().unwrap()),

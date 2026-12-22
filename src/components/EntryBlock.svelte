@@ -55,7 +55,7 @@
 </div>
 
 <style>
-  /* Zeigt je nach Höhe des Eintrags im Raster mehr Zeilen, aber keine halben. */
+  /* Shows more lines depending on the entry's height in the grid, but never half a line. */
   .block-size {
     container-type: size;
   }

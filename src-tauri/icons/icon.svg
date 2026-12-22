@@ -5,19 +5,19 @@
       <stop offset="1" stop-color="#fde9d4"/>
     </linearGradient>
   </defs>
-  <!-- Grundform mit etwas Rand, wie bei Desktop-Icons üblich -->
+  <!-- Base shape with some margin, as usual for desktop icons -->
   <rect x="32" y="32" width="448" height="448" rx="104" fill="#BD1220"/>
   <rect x="32" y="32" width="448" height="448" rx="104" fill="none" stroke="#ffffff" stroke-opacity="0.16" stroke-width="4"/>
-  <!-- Zifferblatt -->
+  <!-- Clock face -->
   <circle cx="256" cy="262" r="164" fill="#5c0710" fill-opacity="0.45"/>
   <circle cx="256" cy="256" r="164" fill="url(#face)"/>
-  <!-- Erfasste Zeit als Bogen von 12 bis 4 Uhr -->
+  <!-- Tracked time as an arc from 12 to 4 o'clock -->
   <path d="M256 128 A128 128 0 0 1 366.85 320" fill="none" stroke="#9FAAB8" stroke-width="34" stroke-linecap="round"/>
-  <!-- Markierungen für 6 und 9 Uhr, 12 und 3 Uhr liegen unter dem Bogen -->
+  <!-- Marks for 6 and 9 o'clock, 12 and 3 o'clock are under the arc -->
   <g fill="#BD1220" fill-opacity="0.5">
     <circle cx="256" cy="396" r="9"/><circle cx="116" cy="256" r="9"/>
   </g>
-  <!-- Zeiger auf 4 Uhr -->
+  <!-- Hands at 4 o'clock -->
   <path d="M256 256 L256 168" stroke="#1c1d22" stroke-width="26" stroke-linecap="round"/>
   <path d="M256 256 L322 294" stroke="#1c1d22" stroke-width="26" stroke-linecap="round"/>
   <circle cx="256" cy="256" r="20" fill="#1c1d22"/>

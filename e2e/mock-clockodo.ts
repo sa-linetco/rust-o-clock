@@ -1,14 +1,14 @@
 import { createServer, type Server } from "node:http";
 
 export const USER = "test@example.com";
-export const KEY = "richtig";
+export const KEY = "correct";
 
 type Entry = Record<string, unknown> & { id: number; time_since: string; time_until: string };
 
 const customers = [
-  { id: 1, name: "Alpha GmbH", color: 1, active: true, billable_default: true },
-  { id: 2, name: "Beta AG", color: 6, active: true, billable_default: false },
-  { id: 3, name: "Archiviert", color: 3, active: false, billable_default: true },
+  { id: 1, name: "Northwind Ltd", color: 1, active: true, billable_default: true },
+  { id: 2, name: "Acme Inc", color: 6, active: true, billable_default: false },
+  { id: 3, name: "Archived", color: 3, active: false, billable_default: true },
 ];
 const project = (id: number, customers_id: number, name: string) => ({
   id,
@@ -18,19 +18,19 @@ const project = (id: number, customers_id: number, name: string) => ({
   completed: false,
   billable_default: true,
 });
-const projects = [project(11, 1, "Webseite"), project(12, 1, "Support"), project(21, 2, "Umzug"),
-  project(22, 2, "Geschäftsausstattung und Imagekampagne für den neuen Standort"),
+const projects = [project(11, 1, "Website"), project(12, 1, "Support"), project(21, 2, "Migration"),
+  project(22, 2, "Corporate design and image campaign for the new location"),
 ];
 const services = [
-  { id: 101, name: "Entwicklung", active: true },
-  { id: 102, name: "Beratung", active: true },
+  { id: 101, name: "Development", active: true },
+  { id: 102, name: "Consulting", active: true },
 ];
 
-/** Clockodo-Nachbau im Speicher mit den Endpunkten, die die App benutzt. */
+/** In-memory Clockodo replica with the endpoints the app uses. */
 export class MockClockodo {
   entries: Entry[] = [];
   holidays: { evaluated_date: string; name: string; half_day: boolean }[] = [];
-  /** `own` heißt: Der Benutzer darf sie auch nach der Genehmigung verwalten. */
+  /** `own` means the user may manage it even after approval. */
   absences: (Record<string, unknown> & { id: number; status: number; own: boolean })[] = [];
   #nextId = 1000;
   #server: Server;
@@ -92,7 +92,7 @@ export class MockClockodo {
     return absence;
   }
 
-  /** Mit denselben Regeln wie Clockodo: Löschen geht erst nach dem Zurückziehen. */
+  /** Same rules as Clockodo: deleting only works after withdrawing. */
   #handleAbsence(method: string, url: URL, body: Record<string, unknown>): [number, unknown] {
     const failure = (type: string): [number, unknown] => [422, { errors: [{ type, message: type }] }];
     if (method === "POST") {
@@ -141,8 +141,8 @@ export class MockClockodo {
       return [200, { paging, entries }];
     }
     if (url.pathname === "/v2/entries" && method === "POST") {
-      if (body.text === "abgelehnt") return [400, { error: { message: "Zeitraum gesperrt" } }];
-      // Wie Clockodo: Ohne Angabe gilt die Vorgabe von Projekt oder Kunde.
+      if (body.text === "rejected") return [400, { error: { message: "Period locked" } }];
+      // Like Clockodo: without a value, the project's or customer's default applies.
       const source =
         projects.find((p) => p.id === body.projects_id) ??
         customers.find((c) => c.id === body.customers_id);

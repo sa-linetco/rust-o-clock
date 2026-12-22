@@ -28,7 +28,7 @@
       .filter((group) => group.rows.length);
   });
 
-  /** Alles, was die Suche gerade zeigt */
+  /** Everything the search currently shows */
   const listed = $derived(
     customers.flatMap(({ customer, rows }) =>
       rows.map((row): [number, number | null] => [customer.id, row.id]),

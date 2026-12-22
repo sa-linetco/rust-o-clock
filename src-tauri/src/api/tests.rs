@@ -104,14 +104,14 @@ async fn reports_errors() {
         .await;
     Mock::given(path("/v2/entries/1"))
         .respond_with(
-            ResponseTemplate::new(400).set_body_json(json!({"error": {"message": "Gesperrt"}})),
+            ResponseTemplate::new(400).set_body_json(json!({"error": {"message": "Locked"}})),
         )
         .mount(&server)
         .await;
     assert!(matches!(client.me().await, Err(Error::Unauthorized)));
     assert_eq!(
         client.delete_entry(1).await.unwrap_err().to_string(),
-        "Gesperrt"
+        "Locked"
     );
     let offline = Client::new("http://127.0.0.1:1", client.credentials.clone()).unwrap();
     assert!(matches!(offline.me().await, Err(Error::Network(_))));
@@ -249,9 +249,9 @@ fn absence_input(kind: i64, count_hours: Option<f64>) -> AbsenceInput {
     }
 }
 
-/// Gegen das echte Testkonto, wie `live_entry_lifecycle`
+/// Against the real trial account, like `live_entry_lifecycle`
 #[tokio::test]
-#[ignore = "braucht Zugangsdaten und schreibt in das Konto"]
+#[ignore = "needs credentials and writes to the account"]
 async fn live_absence_lifecycle() {
     let client = live_client();
     let me = client.me().await.unwrap();
@@ -287,9 +287,9 @@ fn live_client() -> Client {
     Client::new(DEFAULT_URL, credentials).unwrap()
 }
 
-/// Gegen das echte Testkonto: `docker compose run --rm live`
+/// Against the real trial account: `docker compose run --rm live`
 #[tokio::test]
-#[ignore = "braucht Zugangsdaten und schreibt in das Konto"]
+#[ignore = "needs credentials and writes to the account"]
 async fn live_entry_lifecycle() {
     let client = live_client();
     let (me, customers, services) = (
@@ -306,7 +306,7 @@ async fn live_entry_lifecycle() {
             projects_id: None,
             subprojects_id: None,
             services_id: service.id,
-            text: "rust-o-clock Live-Test".into(),
+            text: "rust-o-clock live test".into(),
             time_since: "2026-12-19T03:00:00Z".into(),
             time_until: "2026-12-19T03:15:00Z".into(),
         })
