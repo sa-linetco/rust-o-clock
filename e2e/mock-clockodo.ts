@@ -51,6 +51,10 @@ export class MockClockodo {
   }
 
   listen(): Promise<string> {
+    // Like real servers, and longer than the app keeps idle connections. Node's default of
+    // five seconds made requests fail at random when the app reused a connection just as
+    // the server closed it.
+    this.#server.keepAliveTimeout = 30_000;
     return new Promise((resolve) =>
       this.#server.listen(0, "127.0.0.1", () => {
         const { port } = this.#server.address() as { port: number };

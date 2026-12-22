@@ -117,6 +117,59 @@ async fn reports_errors() {
     assert!(matches!(offline.me().await, Err(Error::Network(_))));
 }
 
+/// Answers the first request on each connection, then closes the connection as soon as the
+/// next request arrives on it, like a server whose keep-alive timeout runs out at that moment.
+async fn closing_server() -> String {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let url = format!("http://{}", listener.local_addr().unwrap());
+    tokio::spawn(async move {
+        loop {
+            let (mut socket, _) = listener.accept().await.unwrap();
+            tokio::spawn(async move {
+                let mut buffer = [0; 4096];
+                let _ = socket.read(&mut buffer).await;
+                let body = r#"{"data": {"id": 7, "name": "A"}}"#;
+                let response = format!(
+                    "HTTP/1.1 200 OK\r\ncontent-type: application/json\r\ncontent-length: {}\r\n\r\n{body}",
+                    body.len()
+                );
+                socket.write_all(response.as_bytes()).await.unwrap();
+                // Wait for the next request on this connection, then drop it unanswered.
+                let _ = socket.read(&mut buffer).await;
+            });
+        }
+    });
+    url
+}
+
+#[tokio::test]
+async fn retries_reads_when_the_server_closes_a_reused_connection() {
+    let url = closing_server().await;
+    let credentials = Credentials {
+        user: "a@example.com".into(),
+        key: "secret".into(),
+    };
+    let client = Client::new(&url, credentials).unwrap();
+    for _ in 0..3 {
+        assert_eq!(client.me().await.unwrap().id, 7);
+    }
+}
+
+#[tokio::test]
+async fn never_repeats_writes() {
+    let url = closing_server().await;
+    let credentials = Credentials {
+        user: "a@example.com".into(),
+        key: "secret".into(),
+    };
+    let client = Client::new(&url, credentials).unwrap();
+    client.me().await.unwrap();
+    // The server drops this request, so it fails instead of possibly being sent twice.
+    let removed = client.delete_entry(1).await;
+    assert!(matches!(removed, Err(Error::Network(_))));
+}
+
 fn absence(id: i64, status: i64) -> Value {
     json!({
         "id": id, "type": 1, "date_since": "2027-06-09", "date_until": "2027-06-10",
