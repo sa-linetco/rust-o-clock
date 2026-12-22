@@ -22,8 +22,7 @@ keyboard.
 ## Features
 
 - **Week calendar** with a 15-minute grid, daily and weekly totals and an adjustable time range
-- **Book quickly:** click or drag in the calendar, reuse recent activities, or use favorite buttons
-  with your own labels
+- **Book quickly:** click or drag in the calendar, or use favorite buttons with your own labels
 - **Rearrange:** move entries between days, resize them at the edges, copy, cut and paste
 - **Colors per customer and project.** Clockodo itself only has one color per customer.
 - **Overtime and undertime** per day and for the week shown, as Clockodo calculates it

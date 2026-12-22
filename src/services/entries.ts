@@ -12,13 +12,6 @@ export interface EntryForm {
   end: number;
 }
 
-export interface Activity {
-  customerId: number;
-  projectId: number | null;
-  serviceId: number;
-  text: string;
-}
-
 const DEFAULT_START = 9 * 60;
 
 export const entryDay = (entry: Entry): Day => toDay(new Date(entry.time_since));
@@ -98,22 +91,4 @@ export function toChanges(
     changes.time_until = after.time_until;
   }
   return changes;
-}
-
-/** Recently used activities without duplicates, newest first. */
-export function recentActivities(entries: Entry[], limit: number): Activity[] {
-  const seen = new Map<string, Activity>();
-  for (const e of [...entries].sort(byStart).reverse()) {
-    if (e.type !== 1 || e.services_id === null) continue;
-    const activity: Activity = {
-      customerId: e.customers_id,
-      projectId: e.projects_id,
-      serviceId: e.services_id,
-      text: e.text ?? "",
-    };
-    const key = JSON.stringify([e.customers_id, e.projects_id, e.services_id, activity.text]);
-    if (!seen.has(key)) seen.set(key, activity);
-    if (seen.size === limit) break;
-  }
-  return [...seen.values()];
 }

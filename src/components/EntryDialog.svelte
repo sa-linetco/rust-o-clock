@@ -6,9 +6,7 @@
   import { Label } from "$lib/components/ui/label";
   import { Textarea } from "$lib/components/ui/textarea";
   import {
-    type Activity,
     type EntryForm,
-    recentActivities,
     spanMinutes,
     suggestTimes,
     toChanges,
@@ -106,20 +104,6 @@
       .sort((a, b) => a.label.localeCompare(b.label, app.language)),
   );
 
-  const suggestions = $derived(
-    untrack(() => mode) === "new"
-      ? recentActivities(app.recent, 20)
-          .filter(
-            (a) =>
-              !app.isHidden(a.customerId, a.projectId) &&
-              app.activities.some((o) => o.value === app.activity(a.customerId, a.projectId).value) &&
-              !app.isServiceHidden(a.serviceId) &&
-              isActiveService(a.serviceId),
-          )
-          .slice(0, 5)
-      : [],
-  );
-
   function chooseActivity(value: string) {
     const [customer, project] = value.split(":");
     customerId = Number(customer);
@@ -135,10 +119,6 @@
   function applyFavorite(favorite: (typeof favorites)[number]) {
     chooseActivity(favorite.activity.value);
     if (isActiveService(favorite.service_id)) serviceId = favorite.service_id;
-  }
-
-  function applySuggestion(activity: Activity) {
-    ({ customerId, projectId, serviceId, text } = activity);
   }
 
   function timesChanged() {
@@ -229,30 +209,6 @@
     </Dialog.Header>
 
     <form class="grid min-w-0 gap-4" onsubmit={save}>
-      {#if suggestions.length}
-        <div class="grid min-w-0 gap-1.5">
-          <span class="text-muted-foreground text-xs">{app.t.recent}</span>
-          <div class="flex min-w-0 flex-wrap gap-1.5">
-            {#each suggestions as s (JSON.stringify(s))}
-              <Button
-                variant="outline"
-                size="sm"
-                class="max-w-full font-normal"
-                data-testid="suggestion"
-                title={app.activity(s.customerId, s.projectId).label}
-                onclick={() => applySuggestion(s)}
-              >
-                <span
-                  class="size-2 shrink-0 rounded-full"
-                  style:background-color={app.color(s.customerId, s.projectId)}
-                ></span>
-                <span class="truncate">{s.text || app.activity(s.customerId, s.projectId).label}</span>
-              </Button>
-            {/each}
-          </div>
-        </div>
-      {/if}
-
       <div class="grid min-w-0 gap-4">
         <div class="grid min-w-0 gap-1.5">
           <Label for="activity">{app.t.customerProject}</Label>

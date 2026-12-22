@@ -23,8 +23,7 @@ Speicherung im System-Schlüsselbund, Abmelden über die Einstellungen. Stehen Z
 einer `.env`, meldet sich die App damit automatisch an.
 
 **Zeiterfassung:** Einträge anzeigen, erstellen, bearbeiten, duplizieren und löschen.
-Durchsuchbare Auswahl von Kunde, Projekt und Leistung. Vorschläge aus zuletzt verwendeten
-Tätigkeiten. Startzeit aus dem letzten Eintrag, Dauer aus Start und Ende (und umgekehrt).
+Durchsuchbare Auswahl von Kunde, Projekt und Leistung. Startzeit aus dem letzten Eintrag, Dauer aus Start und Ende (und umgekehrt).
 
 **Übersicht:** Wochenkalender mit Tagen als Spalten, kräftigeren Linien zur vollen Stunde und
 feinen im 15-Minuten-Raster, dazu die aktuelle Uhrzeit. Tages- und Wochensummen, Navigation,

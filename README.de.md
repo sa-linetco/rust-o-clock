@@ -22,8 +22,8 @@ und kopierst.
 ## Funktionen
 
 - **Wochenkalender** im 15-Minuten-Raster mit Tages- und Wochensummen und einstellbarem Zeitraum
-- **Schnell buchen:** in den Kalender klicken oder ziehen, letzte Tätigkeiten übernehmen oder
-  Favoriten-Knöpfe mit eigener Beschriftung nutzen
+- **Schnell buchen:** in den Kalender klicken oder ziehen oder Favoriten-Knöpfe mit eigener
+  Beschriftung nutzen
 - **Umräumen:** Einträge auf andere Tage verschieben, an den Kanten verlängern oder verkürzen,
   kopieren, ausschneiden und einfügen
 - **Farben je Kunde und Projekt.** Clockodo selbst kennt nur eine Farbe je Kunde.
