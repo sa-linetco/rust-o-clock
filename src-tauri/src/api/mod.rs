@@ -53,6 +53,9 @@ impl Client {
         Ok(Self {
             http: reqwest::Client::builder()
                 .timeout(Duration::from_secs(20))
+                // Servers close idle connections after a while. Reusing one just as it is
+                // closed fails the request, so idle connections are dropped well before that.
+                .pool_idle_timeout(Duration::from_secs(15))
                 .build()?,
             base_url: base_url.trim_end_matches('/').to_owned(),
             credentials,
@@ -230,7 +233,19 @@ impl Client {
     }
 
     async fn send<T: DeserializeOwned>(&self, request: RequestBuilder) -> Result<T> {
-        let response = request.send().await?;
+        let request = request.build()?;
+        // Reads can safely be sent again. Writes are not repeated, so a lost response can
+        // never create an entry twice.
+        let retry = (request.method() == Method::GET)
+            .then(|| request.try_clone())
+            .flatten();
+        let response = match (self.http.execute(request).await, retry) {
+            (Err(e), Some(retry)) if e.is_request() || e.is_connect() => {
+                tracing::info!("retrying a read on a new connection: {e}");
+                self.http.execute(retry).await?
+            }
+            (result, _) => result?,
+        };
         let status = response.status();
         let body = response.bytes().await?;
         if status == StatusCode::UNAUTHORIZED {

@@ -6,6 +6,9 @@
 - Nichts auf dem Host installieren. Alle Befehle laufen über `docker compose` (siehe README).
 - `.env` enthält Zugangsdaten: nie committen, ausgeben oder loggen.
 - Vor einem Commit müssen `test` und `e2e` durchlaufen. Jeder Commit baut für sich.
+- Im Code nur englische Begriffe: Bezeichner, Kommentare, Log- und Fehlermeldungen, Test-, Datei-
+  und Branchnamen (z. B. `feat/system-tray`) sowie Werkzeuge und Skripte. Deutsch nur in den Texten
+  für Nutzer (`src/i18n/de.ts`) und in der deutschen Doku.
 - Commit-Messages auf Englisch, mit Präfix wie `feat:`, `fix:`, `docs:` oder `ci:`.
 - `main` ist geschützt: Änderungen kommen über Pull Requests und brauchen eine grüne CI.
 - Neue Version: `version` in `package.json` und `src-tauri/Cargo.toml` per Pull Request anheben. Nach

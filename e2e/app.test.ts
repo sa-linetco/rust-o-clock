@@ -1,9 +1,9 @@
 import { type ChildProcess, execFileSync, spawn } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, writeFileSync } from "node:fs";
 import { connect } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterAll, beforeAll, expect, test } from "vitest";
+import { afterAll, afterEach, beforeAll, expect, onTestFailed, test } from "vitest";
 import { type Browser, Key, remote } from "webdriverio";
 import { addDays, formatDate, toDay, toUtc, weekOf } from "../src/services/time";
 import { KEY, MockClockodo, USER } from "./mock-clockodo";
@@ -95,19 +95,42 @@ beforeAll(async () => {
     time_until: toUtc(lastWeek[5], 18 * 60 + 30),
   });
   const url = await mock.listen();
+  const log = openSync(`${SCREENSHOTS}/app.log`, "w");
   // Eigene Prozessgruppe, damit am Ende auch Treiber und App beendet werden.
   driver = spawn("tauri-driver", [], {
-    stdio: "ignore",
+    // Output of the driver and the app, uploaded as a CI artifact to investigate failures
+    stdio: ["ignore", log, log],
     detached: true,
     env: {
       ...process.env,
       CLOCKODO_API_URL: url,
       APPIMAGE: join(appDir, "rust-o-clock.AppImage"),
       LC_ALL: "de_DE.UTF-8",
+      RUST_LOG: "info",
     },
   });
   await portOpen(4444);
   await startApp();
+});
+
+let testNumber = 0;
+
+/** Records what the app shows when a test fails. */
+afterEach(({ task }) => {
+  const number = String(++testNumber).padStart(2, "0");
+  onTestFailed(async () => {
+    try {
+      screenshot(`failure-${number}`);
+      const shown = await app.execute(() =>
+        [...document.querySelectorAll("[role=alert], [role=dialog], [role=alertdialog]")].map(
+          (e) => `${e.getAttribute("role")}: ${e.textContent?.replace(/\s+/g, " ").slice(0, 300)}`,
+        ),
+      );
+      console.log(`Visible when test ${number} "${task.name}" failed:`, shown);
+    } catch (e) {
+      console.log("Could not collect diagnostics:", e);
+    }
+  });
 });
 
 afterAll(async () => {
