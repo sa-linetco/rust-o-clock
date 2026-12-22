@@ -98,7 +98,7 @@ beforeAll(async () => {
   const log = openSync(`${SCREENSHOTS}/app.log`, "w");
   // Eigene Prozessgruppe, damit am Ende auch Treiber und App beendet werden.
   driver = spawn("tauri-driver", [], {
-    // Ausgabe von Treiber und App, in der CI als Artefakt zum Nachlesen bei Fehlern
+    // Output of the driver and the app, uploaded as a CI artifact to investigate failures
     stdio: ["ignore", log, log],
     detached: true,
     env: {
@@ -113,20 +113,22 @@ beforeAll(async () => {
   await startApp();
 });
 
-/** Hält bei einem Fehler fest, was die App gerade zeigt. */
+let testNumber = 0;
+
+/** Records what the app shows when a test fails. */
 afterEach(({ task }) => {
+  const number = String(++testNumber).padStart(2, "0");
   onTestFailed(async () => {
-    const name = task.name.replace(/[^a-zA-Z0-9äöüß]+/g, "-");
     try {
-      screenshot(`fehler-${name}`);
+      screenshot(`failure-${number}`);
       const shown = await app.execute(() =>
         [...document.querySelectorAll("[role=alert], [role=dialog], [role=alertdialog]")].map(
           (e) => `${e.getAttribute("role")}: ${e.textContent?.replace(/\s+/g, " ").slice(0, 300)}`,
         ),
       );
-      console.log(`Beim Fehler in "${task.name}" sichtbar:`, shown);
+      console.log(`Visible when test ${number} "${task.name}" failed:`, shown);
     } catch (e) {
-      console.log("Diagnose nicht möglich:", e);
+      console.log("Could not collect diagnostics:", e);
     }
   });
 });
