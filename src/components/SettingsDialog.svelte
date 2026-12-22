@@ -14,7 +14,7 @@
 
   /** Lebt in Dateien im Benutzerordner, nicht in der Konfiguration */
   let desktop = $state<backend.DesktopIntegration | null>(null);
-  /** Das Dock ordnet ein schon offenes Fenster erst nach einem Neustart zu. */
+  /** Manche Docks ordnen ein schon offenes Fenster erst nach einem Neustart zu. */
   let needsRestart = $state(false);
   onMount(async () => (desktop = await backend.desktopIntegration().catch(() => null)));
 

@@ -95,7 +95,7 @@ export const en: Messages = {
   desktopIntegration: "Show in the application menu",
   desktopHint:
     "Adds the app with its icon to your user folder, so the dock and taskbar show the right icon too. Turning it off removes the entry again.",
-  desktopRestart: "The dock shows the icon after you restart the app.",
+  desktopRestart: "If the dock doesn't show the icon within a few seconds, restart the app.",
   desktopUnavailable: "Only available when the app runs as an AppImage.",
   weekView: "Week view",
   visibleHours: "Hours",

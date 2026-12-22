@@ -57,7 +57,8 @@ On first start, enter your email address and your API key. You can find the key 
   `WEBKIT_DISABLE_DMABUF_RENDERER=1` in front of the command. The app is developed on X11 and has
   not been tested much on Wayland.
 - *The dock or taskbar shows a cogwheel instead of the icon:* turn on *Show in the application
-  menu* in the settings and restart the app.
+  menu* in the settings. If the icon doesn't
+  appear after a few seconds, restart the app.
 - *You have to sign in every time:* the app needs a running keyring such as GNOME Keyring or
   KWallet.
 

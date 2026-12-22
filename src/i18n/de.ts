@@ -98,7 +98,7 @@ export const de = {
   desktopIntegration: "Im Anwendungsmenü anzeigen",
   desktopHint:
     "Trägt die App mit Icon in deinen Benutzerordner ein. Dann zeigen auch Dock und Taskleiste das richtige Icon. Ausschalten entfernt den Eintrag wieder.",
-  desktopRestart: "Im Dock erscheint das Icon nach einem Neustart der App.",
+  desktopRestart: "Zeigt das Dock das Icon nicht nach wenigen Sekunden, starte die App neu.",
   desktopUnavailable: "Nur möglich, wenn die App als AppImage läuft.",
   weekView: "Wochenansicht",
   visibleHours: "Zeitraum",

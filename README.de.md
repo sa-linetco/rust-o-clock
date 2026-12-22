@@ -58,7 +58,8 @@ in Clockodo unter „Persönliche Daten“.
   `WEBKIT_DISABLE_DMABUF_RENDERER=1` vor den Befehl. Die App wird unter X11 entwickelt und ist unter
   Wayland kaum getestet.
 - *Dock oder Taskleiste zeigen ein Zahnrad statt des Icons:* Schalte in den Einstellungen *Im
-  Anwendungsmenü anzeigen* ein und starte die App neu.
+  Anwendungsmenü anzeigen* ein. Erscheint das
+  Icon nicht nach wenigen Sekunden, starte die App neu.
 - *Du musst dich jedes Mal neu anmelden:* Die App braucht einen laufenden Schlüsselbund wie GNOME
   Keyring oder KWallet.
 
