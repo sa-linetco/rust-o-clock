@@ -19,6 +19,7 @@ const appDir = mkdtempSync(join(tmpdir(), "rust-o-clock-"));
 const configFile = join(appDir, "rust-o-clock.config.json");
 
 let driver: ChildProcess;
+let mockUrl: string;
 let app: Browser;
 
 async function startApp() {
@@ -94,7 +95,7 @@ beforeAll(async () => {
     time_since: toUtc(lastWeek[5], 17 * 60),
     time_until: toUtc(lastWeek[5], 18 * 60 + 30),
   });
-  const url = await mock.listen();
+  mockUrl = await mock.listen();
   const log = openSync(`${SCREENSHOTS}/app.log`, "w");
   // Own process group, so the driver and the app are stopped at the end as well.
   driver = spawn("tauri-driver", [], {
@@ -103,7 +104,7 @@ beforeAll(async () => {
     detached: true,
     env: {
       ...process.env,
-      CLOCKODO_API_URL: url,
+      CLOCKODO_API_URL: mockUrl,
       APPIMAGE: join(appDir, "rust-o-clock.AppImage"),
       LC_ALL: "de_DE.UTF-8",
       RUST_LOG: "info",
@@ -799,6 +800,17 @@ test("adapts to narrow windows", async () => {
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   );
   expect(overflow).toBeLessThanOrEqual(0);
+});
+
+test("stays in the app when a link is opened in the window", async () => {
+  // Same as dropping a link onto the window (issue #13). The mock answers, so the page would load.
+  const before = await app.execute(() => location.href);
+  await app.execute((target) => {
+    location.href = target;
+  }, `${mockUrl}/`);
+  await new Promise((resolve) => setTimeout(resolve, 1500));
+  expect(await app.execute(() => location.href)).toBe(before);
+  expect(await button("Today").isDisplayed()).toBe(true);
 });
 
 test("keeps sign-in and settings after a restart", async () => {
