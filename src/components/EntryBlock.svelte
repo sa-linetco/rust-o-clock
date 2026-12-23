@@ -13,7 +13,7 @@
 </script>
 
 <div
-  class="block-size relative flex h-full min-h-3.5 overflow-hidden rounded-[5px] text-xs leading-4 {app.selectedId ===
+  class="block-size relative flex h-full min-h-3.5 overflow-hidden rounded-[5px] text-[13px] leading-4 {app.selectedId ===
   entry.id
     ? 'outline-foreground outline-2 -outline-offset-2'
     : ''}"
@@ -44,9 +44,9 @@
       >
       <span class="inline-duration font-semibold tabular-nums">{duration}</span>
     </span>
-    <span class="service truncate">{entry.services_name}</span>
+    <span class="service truncate font-medium">{entry.services_name}</span>
     <span class="text min-h-0 flex-1">
-      <span class="text-foreground/75 block overflow-hidden break-words">{entry.text}</span>
+      <span class="text-foreground/90 block overflow-hidden break-words">{entry.text}</span>
     </span>
     <span class="footer items-center justify-between font-semibold tabular-nums">
       <ClockIcon class="size-3" />{duration}
