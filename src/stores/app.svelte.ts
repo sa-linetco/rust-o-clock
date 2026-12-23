@@ -189,13 +189,12 @@ class AppStore {
 
   /** Reloads master data and the visible week. */
   async refresh() {
-    this.schedules = {};
     try {
       const [master] = await Promise.all([
         backend.loadMasterData(),
         this.loadWeek(),
         this.#loadAbsences(),
-        this.#loadHolidays(),
+        this.#reloadSchedules(),
         this.#loadBalances(),
       ]);
       this.master = master;
@@ -218,6 +217,30 @@ class AppStore {
   /** Around New Year, the week spans two years. */
   get #weekYears() {
     return [...new Set([this.week[0], this.week[6]].map((day) => Number(day.slice(0, 4))))];
+  }
+
+  /**
+   * Loads the week's target hours and holidays again and swaps them in at once. Until then the
+   * old ones stay, so the holiday row does not vanish and shift the calendar for a moment.
+   */
+  async #reloadSchedules() {
+    const years = this.#weekYears;
+    const fresh: Record<number, WorkSchedule> = {};
+    await Promise.all(
+      years.map(async (year) => {
+        try {
+          fresh[year] = await backend.loadWorkSchedule(year);
+        } catch (e) {
+          this.error = this.describe(e);
+        }
+      }),
+    );
+    // Other years are loaded again when needed.
+    const kept = years.filter((year) => !fresh[year] && this.schedules[year]);
+    this.schedules = {
+      ...Object.fromEntries(kept.map((year) => [year, this.schedules[year]])),
+      ...fresh,
+    };
   }
 
   async #loadHolidays() {
