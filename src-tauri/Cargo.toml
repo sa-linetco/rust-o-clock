@@ -1,6 +1,6 @@
 [package]
 name = "rust-o-clock"
-version = "0.3.0"
+version = "0.3.1"
 description = "A native Clockodo client for Linux"
 edition = "2024"
 license = "MIT"
