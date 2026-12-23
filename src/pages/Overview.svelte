@@ -8,6 +8,7 @@
   import { Button } from "$lib/components/ui/button";
   import AbsenceDialog from "../components/AbsenceDialog.svelte";
   import Balance from "../components/Balance.svelte";
+  import TimeSummary from "../components/TimeSummary.svelte";
   import EntryDialog from "../components/EntryDialog.svelte";
   import SettingsDialog from "../components/SettingsDialog.svelte";
   import WeekCalendar from "../components/WeekCalendar.svelte";
@@ -116,13 +117,19 @@
   </Button>
 
   <div class="ml-auto flex items-center gap-1">
-    <span class="text-muted-foreground mr-2 text-sm">
+    <TimeSummary
+      booked={totalMinutes(app.weekEntries)}
+      balance={app.weekBalance}
+      deducted={app.weekBreak}
+      class="text-muted-foreground focus-visible:ring-ring/50 mr-2 cursor-default rounded-sm text-sm outline-none focus-visible:ring-3"
+      data-testid="week-summary"
+    >
       {app.t.weekTotal}
       <span class="text-foreground font-semibold tabular-nums" data-testid="week-total"
         >{formatDuration(totalMinutes(app.weekEntries))}</span
       >
-      <Balance minutes={app.weekBalance} />
-    </span>
+      <Balance minutes={app.weekBalance} deducted={app.weekBreak} />
+    </TimeSummary>
     <Button
       variant="ghost"
       size="icon"

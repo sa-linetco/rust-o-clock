@@ -1,6 +1,7 @@
 import { de } from "../i18n/de";
 import { en } from "../i18n/en";
 import * as backend from "../services/backend";
+import { deductedBreak } from "../services/breaks";
 import { customerColor, findRule, visibleOn, withoutRule, withRule } from "../services/colors";
 import type { Span } from "../services/calendar";
 import { byStart, entryDay, isEditable, toChanges, toForm, toNewEntry } from "../services/entries";
@@ -11,6 +12,7 @@ import type {
   AbsenceInput,
   ActivityRef,
   BackendError,
+  DayBalance,
   Entry,
   EntryChanges,
   Favorite,
@@ -19,10 +21,17 @@ import type {
   Service,
   Session,
   Settings,
+  WorkDay,
   WorkSchedule,
 } from "../types";
 
 const STALE_AFTER_MS = 60_000;
+
+/** Sum of the known values, `null` if none is known */
+function sum(values: (number | null)[]): number | null {
+  const known = values.filter((v) => v !== null);
+  return known.length ? known.reduce((a, b) => a + b, 0) : null;
+}
 
 const isBackendError = (e: unknown): e is BackendError =>
   typeof e === "object" && e !== null && "kind" in e && "message" in e;
@@ -74,10 +83,12 @@ class AppStore {
   /** Target hours and public holidays per year, loaded when needed */
   schedules = $state.raw<Record<number, WorkSchedule>>({});
   /**
-   * Overtime balance per day in minutes, as Clockodo calculates it, per year. Missing if
-   * Clockodo does not provide the report, for example without the necessary rights.
+   * Clockodo's user report per year and day. Missing if Clockodo does not provide it, for
+   * example without the necessary rights.
    */
-  balances = $state.raw<Record<number, Map<Day, number | null>>>({});
+  reports = $state.raw<Record<number, Map<Day, DayBalance>>>({});
+  /** Clockodo's work time of the days loaded so far, `null` for days without any */
+  workDays = $state.raw<Map<Day, WorkDay | null>>(new Map());
 
   language = $derived(
     this.settings.language ?? (navigator.language.toLowerCase().startsWith("de") ? "de" : "en"),
@@ -92,10 +103,9 @@ class AppStore {
   });
 
   /** Sum of the daily balances of the week shown, `null` if Clockodo has none */
-  weekBalance = $derived.by(() => {
-    const days = this.week.map((day) => this.balanceOf(day)).filter((m) => m !== null);
-    return days.length ? days.reduce((a, b) => a + b, 0) : null;
-  });
+  weekBalance = $derived(sum(this.week.map((day) => this.balanceOf(day))));
+  /** Sum of the breaks deducted in the week shown, `null` if none can be told */
+  weekBreak = $derived(sum(this.week.map((day) => this.breakOf(day))));
   holidays = $derived(Object.values(this.schedules).flatMap((s) => s.holidays));
   /** Without entries at the edges that belong to a neighboring week */
   weekEntries = $derived([...this.entriesByDay.values()].flat());
@@ -175,7 +185,8 @@ class AppStore {
     this.entries = [];
     this.absences = [];
     this.schedules = {};
-    this.balances = {};
+    this.reports = {};
+    this.workDays = new Map();
     this.clipboard = null;
     this.selectedId = null;
     this.status = "login";
@@ -247,27 +258,48 @@ class AppStore {
     await Promise.all(this.#weekYears.map((year) => this.loadSchedule(year)));
   }
 
-  /** Reloaded on every refresh, because every change to an entry changes the balance. */
+  /**
+   * Reloaded on every refresh, because every change to an entry changes the balance and the
+   * work time. Both are extra information, so the app works on without them.
+   */
   async #loadBalances() {
-    await Promise.all(
-      this.#weekYears.map(async (year) => {
-        try {
-          const days = await backend.loadDayBalances(year);
-          const balances = new Map(
-            days.map((d) => [d.date, d.diff === null ? null : Math.round(d.diff / 60)] as const),
-          );
-          this.balances = { ...this.balances, [year]: balances };
-        } catch (e) {
-          // The balance is extra information, so the app works on without it.
-          console.warn("no balance from Clockodo:", e);
-        }
-      }),
-    );
+    const week = this.week;
+    const reports = this.#weekYears.map(async (year) => {
+      try {
+        const days = await backend.loadDayBalances(year);
+        this.reports = { ...this.reports, [year]: new Map(days.map((d) => [d.date, d])) };
+      } catch (e) {
+        console.warn("no user report from Clockodo:", e);
+      }
+    });
+    const work = (async () => {
+      try {
+        const days = await backend.loadWorkDays(week[0], week[6]);
+        const byDay = new Map(days.map((d) => [d.date, d]));
+        const workDays = new Map(this.workDays);
+        for (const day of week) workDays.set(day, byDay.get(day) ?? null);
+        this.workDays = workDays;
+      } catch (e) {
+        console.warn("no work times from Clockodo:", e);
+      }
+    })();
+    await Promise.all([...reports, work]);
+  }
+
+  #reportOf(day: Day): DayBalance | undefined {
+    return this.reports[Number(day.slice(0, 4))]?.get(day);
   }
 
   /** Balance of a day in minutes, `null` if Clockodo has none, e.g. for days after today */
   balanceOf(day: Day): number | null {
-    return this.balances[Number(day.slice(0, 4))]?.get(day) ?? null;
+    const diff = this.#reportOf(day)?.diff ?? null;
+    return diff === null ? null : Math.round(diff / 60);
+  }
+
+  /** Break Clockodo deducted automatically on a day in minutes, `null` if it cannot be told */
+  breakOf(day: Day): number | null {
+    if (!this.workDays.has(day)) return null;
+    return deductedBreak(this.#reportOf(day), this.workDays.get(day) ?? undefined);
   }
 
   async #loadAbsences() {

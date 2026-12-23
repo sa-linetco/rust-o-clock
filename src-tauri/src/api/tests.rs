@@ -173,10 +173,15 @@ async fn never_repeats_writes() {
 #[tokio::test]
 async fn reads_each_day_of_the_report_once() {
     let (server, client) = setup().await;
-    let day = |date: &str, diff: Value| json!({"date": date, "target": 28800, "diff": diff});
+    let none = json!({"regular_holidays": 0, "sick_self": 0});
+    let half_vacation = json!({"regular_holidays": 0.5, "sick_self": 0});
     // The week from Nov 30 to Dec 6 appears in both months. Future days have no diff at all.
-    let week =
-        json!({"day_details": [day("2026-11-30", json!(900)), day("2026-12-01", json!(-5400))]});
+    let week = json!({"day_details": [
+        {"date": "2026-11-30", "target": 28800, "diff": 900, "hours": 29700,
+         "count_absence": none, "count_reduction_used": null},
+        {"date": "2026-12-01", "target": 28800, "diff": -5400, "hours": 23400,
+         "count_absence": half_vacation, "count_reduction_used": null}
+    ]});
     let report = json!({"userreport": {"month_details": [
         {"week_details": [week.clone()]},
         {"week_details": [week, {"day_details": [{"date": "2026-12-02", "target": 28800}]}]},
@@ -189,15 +194,41 @@ async fn reads_each_day_of_the_report_once() {
         .mount(&server)
         .await;
     let days = client.day_balances(7, 2026).await.unwrap();
-    let pairs: Vec<_> = days.iter().map(|d| (d.date.as_str(), d.diff)).collect();
+    let read: Vec<_> = days
+        .iter()
+        .map(|d| (d.date.as_str(), d.diff, d.hours, d.absent))
+        .collect();
     assert_eq!(
-        pairs,
+        read,
         [
-            ("2026-11-30", Some(900.0)),
-            ("2026-12-01", Some(-5400.0)),
-            ("2026-12-02", None)
+            ("2026-11-30", Some(900.0), Some(29700.0), false),
+            ("2026-12-01", Some(-5400.0), Some(23400.0), true),
+            ("2026-12-02", None, None, false)
         ]
     );
+}
+
+#[tokio::test]
+async fn reads_work_times_of_a_week() {
+    let (server, client) = setup().await;
+    let body = json!({"paging": {"items_per_page": 50, "current_page": 1, "count_pages": 1,
+        "count_items": 1}, "work_time_days": [{"date": "2026-12-22", "users_id": 7, "offset": 0,
+        "intervals": [{"time_since": "2026-12-22T07:00:00Z", "time_until": "2026-12-22T14:00:00Z"},
+                      {"time_since": "2026-12-22T14:30:00Z", "time_until": null}]}]});
+    Mock::given(path("/v2/workTimes"))
+        .and(query_param("date_since", "2026-12-21"))
+        .and(query_param("date_until", "2026-12-27"))
+        .and(query_param("users_id", "7"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(body))
+        .mount(&server)
+        .await;
+    let days = client
+        .work_days(7, "2026-12-21", "2026-12-27")
+        .await
+        .unwrap();
+    assert_eq!(days.len(), 1);
+    assert_eq!(days[0].intervals.len(), 2);
+    assert_eq!(days[0].intervals[1].time_until, None);
 }
 
 fn absence(id: i64, status: i64) -> Value {
@@ -288,6 +319,10 @@ async fn live_absence_lifecycle() {
     client.target_hours(me.id).await.unwrap();
     client.holidays(me.id, 2027).await.unwrap();
     assert_eq!(client.day_balances(me.id, 2026).await.unwrap().len(), 365);
+    client
+        .work_days(me.id, "2026-12-21", "2026-12-27")
+        .await
+        .unwrap();
     for input in [
         absence_input(1, None),
         absence_input(3, Some(16.0)),

@@ -10,7 +10,7 @@ use crate::{
     error::{Error, Result},
     models::{
         Absence, AbsenceInput, Customer, DayBalance, Entry, EntryChanges, Holiday, NewEntry,
-        Project, Service, TargetHours, User,
+        Project, Service, TargetHours, User, WorkDay,
     },
     settings::{self, Settings},
 };
@@ -225,6 +225,20 @@ pub async fn load_work_schedule(state: State<'_, AppState>, year: i32) -> Result
 pub async fn load_day_balances(state: State<'_, AppState>, year: i32) -> Result<Vec<DayBalance>> {
     let session = state.session()?;
     session.client.day_balances(session.user.id, year).await
+}
+
+/// Clockodo's work time per day, `since` and `until` as `YYYY-MM-DD`, both inclusive
+#[tauri::command]
+pub async fn load_work_days(
+    state: State<'_, AppState>,
+    since: String,
+    until: String,
+) -> Result<Vec<WorkDay>> {
+    let session = state.session()?;
+    session
+        .client
+        .work_days(session.user.id, &since, &until)
+        .await
 }
 
 #[tauri::command]

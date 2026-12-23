@@ -1,9 +1,17 @@
 <script lang="ts">
+  import CoffeeIcon from "@lucide/svelte/icons/coffee";
   import { formatBalance } from "../services/time";
   import { app } from "../stores/app.svelte";
 
-  /** In minutes, nothing is shown for `null` */
-  let { minutes }: { minutes: number | null } = $props();
+  let {
+    minutes,
+    deducted = null,
+  }: {
+    /** In minutes, nothing is shown for `null` */
+    minutes: number | null;
+    /** Break Clockodo deducted automatically, in minutes */
+    deducted?: number | null;
+  } = $props();
 </script>
 
 {#if minutes !== null}
@@ -13,7 +21,13 @@
       : minutes < 0
         ? 'text-red-700 dark:text-red-400'
         : 'text-muted-foreground'}"
-    title={app.t.balanceHint}
     data-testid="balance">({formatBalance(minutes)})</span
   >
+{/if}
+{#if deducted}
+  <CoffeeIcon
+    class="inline size-3.5 align-[-2px] text-red-700 dark:text-red-400"
+    aria-label={app.t.deductedBreak}
+    data-testid="break"
+  />
 {/if}

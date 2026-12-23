@@ -92,13 +92,26 @@ export class MockClockodo {
   /** Target per weekday in hours, Sunday first, as in /targethours */
   static readonly TARGET = [0, 8, 8, 8, 8, 6, 0];
 
-  /** Balance of a day in seconds like Clockodo: booked time minus target, none after today. */
+  #workOn(day: string): Entry[] {
+    return this.entries.filter((e) => e.type === 1 && localDay(new Date(e.time_since)) === day);
+  }
+
+  /** Work time of a day in seconds */
+  workOf(day: string): number {
+    return this.#workOn(day).reduce((sum, e) => sum + (e.duration as number), 0);
+  }
+
+  /** Automatic break in seconds, by a simple rule that ignores the gaps between entries */
+  breakOf(day: string): number {
+    const work = this.workOf(day);
+    return work > 9 * 3600 ? 45 * 60 : work > 6 * 3600 ? 30 * 60 : 0;
+  }
+
+  /** Balance of a day in seconds like Clockodo: credited time minus target, none after today. */
   balanceOf(day: string): number | null {
     if (day > localDay(new Date())) return null;
-    const booked = this.entries
-      .filter((e) => localDay(new Date(e.time_since)) === day)
-      .reduce((sum, e) => sum + (e.duration as number), 0);
-    return booked - MockClockodo.TARGET[new Date(`${day}T12:00:00`).getDay()] * 3600;
+    const credited = this.workOf(day) - this.breakOf(day);
+    return credited - MockClockodo.TARGET[new Date(`${day}T12:00:00`).getDay()] * 3600;
   }
 
   /** User report with all days of the year, in a single month for simplicity */
@@ -107,9 +120,22 @@ export class MockClockodo {
     for (let date = new Date(year, 0, 1); date.getFullYear() === year; date.setDate(date.getDate() + 1)) {
       const day = localDay(date);
       const diff = this.balanceOf(day);
-      days.push(diff === null ? { date: day } : { date: day, diff });
+      const hours = this.workOf(day) - this.breakOf(day) || null;
+      const counts = { count_absence: { regular_holidays: 0 }, count_reduction_used: null };
+      days.push(diff === null ? { date: day, ...counts } : { date: day, diff, hours, ...counts });
     }
     return { userreport: { month_details: [{ week_details: [{ day_details: days }] }] } };
+  }
+
+  /** Work times like Clockodo: one interval per entry, days without work are missing */
+  #workTimes(since: string, until: string) {
+    const days = [];
+    for (let date = new Date(`${since}T12:00:00`); localDay(date) <= until; date.setDate(date.getDate() + 1)) {
+      const day = localDay(date);
+      const intervals = this.#workOn(day).map(({ time_since, time_until }) => ({ time_since, time_until }));
+      if (intervals.length) days.push({ date: day, users_id: 1, offset: 0, intervals });
+    }
+    return { work_time_days: days };
   }
 
   addAbsence(fields: Record<string, unknown>, own = true) {
@@ -176,6 +202,8 @@ export class MockClockodo {
       return [200, { entry: this.add({ billable: source?.billable_default ? 1 : 0, ...body }) }];
     }
     if (/^\/userreports\/\d+$/.test(url.pathname)) return [200, this.#report(Number(url.searchParams.get("year")))];
+    if (url.pathname === "/v2/workTimes")
+      return [200, this.#workTimes(url.searchParams.get("date_since")!, url.searchParams.get("date_until")!)];
     if (url.pathname === "/targethours") {
       const hours = { monday: 8, tuesday: 8, wednesday: 8, thursday: 8, friday: 6 };
       const target = { date_since: "2020-01-01", date_until: null, saturday: 0, sunday: 0 };
