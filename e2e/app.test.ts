@@ -870,6 +870,28 @@ test("switches between light and dark appearance", async () => {
   await dialogClosed();
 });
 
+test("keeps the day headers above their columns", async () => {
+  // Wide headers, e.g. with a balance and a coffee cup, used to widen only the header row.
+  for (const [width, height] of [
+    [1040, 760],
+    [800, 600],
+    [380, 640],
+  ]) {
+    await app.setWindowSize(width, height);
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    const offsets = await app.execute(() => {
+      const grid = document.querySelector('[data-testid="calendar"]')!.children[1];
+      return [...document.querySelectorAll<HTMLElement>('[data-testid^="day-"]')].map((header) => {
+        const column = grid.querySelector(`[data-day="${header.dataset.day}"]`)!;
+        const [a, b] = [header.getBoundingClientRect(), column.getBoundingClientRect()];
+        return [a.left - b.left, a.width - b.width];
+      });
+    });
+    expect(offsets.flat().map((px) => Math.abs(Math.round(px)))).toEqual(offsets.flat().map(() => 0));
+  }
+  await app.setWindowSize(1040, 760);
+});
+
 test("adapts to narrow windows", async () => {
   await app.setWindowSize(380, 640);
   screenshot("narrow");

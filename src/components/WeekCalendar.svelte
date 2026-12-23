@@ -101,6 +101,11 @@
   const length = $derived((range[1] - range[0]) * 60);
   const lines = $derived(Array.from({ length: length / STEP + 1 }, (_, i) => first + i * STEP));
   const columns = $derived(`3.25rem repeat(${days.length}, minmax(5.5rem, 1fr))`);
+  /**
+   * The same for header and grid, which are separate grids. With "as wide as the content", wide
+   * day headers made only the header row wider, and its columns no longer matched the grid's.
+   */
+  const minWidth = $derived(`calc(3.25rem + ${days.length} * 5.5rem)`);
 
   const top = (minutes: number) => `${((minutes - first) / length) * 100}%`;
 
@@ -234,9 +239,7 @@
 />
 
 <div class="flex min-h-0 flex-1 flex-col overflow-auto pb-3 select-none" data-testid="calendar">
-  <div
-    class="bg-background sticky top-0 z-20 min-w-max shrink-0 border-b"
-  >
+  <div class="bg-background sticky top-0 z-20 shrink-0 border-b" style:min-width={minWidth}>
     <div class="grid" style:grid-template-columns={columns}>
     <div class="bg-background sticky left-0 z-10"></div>
     {#each days as day (day)}
@@ -289,10 +292,11 @@
 
   <div
     bind:this={body}
-    class="relative grid min-w-max flex-1 shrink-0"
+    class="relative grid flex-1 shrink-0"
     role="presentation"
     {onclickcapture}
     style:grid-template-columns={columns}
+    style:min-width={minWidth}
     style:min-height="{(length / 60) * 3}rem"
   >
     <div class="pointer-events-none absolute inset-y-0 right-0 left-[3.25rem]" aria-hidden="true">
