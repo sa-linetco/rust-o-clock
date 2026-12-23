@@ -734,6 +734,32 @@ test("shows public holidays and excludes them from overtime reduction", async ()
   await app.waitUntil(async () => (await labels()).length === 0);
 });
 
+test("keeps public holidays in place while refreshing", async () => {
+  // Otherwise everything below the holiday row jumps up and back after every change.
+  mock.holidays = [{ evaluated_date: today, name: "Holiday", half_day: false }];
+  const holiday = app.$('[data-testid="holiday"]');
+  await app.keys("r");
+  await holiday.waitForDisplayed();
+  await app.execute(() => {
+    const seen: number[] = [];
+    (window as unknown as { holidays: number[] }).holidays = seen;
+    const sample = () => {
+      seen.push(document.querySelectorAll('[data-testid="holiday"]').length);
+      if (seen.length < 120) requestAnimationFrame(sample);
+    };
+    sample();
+  });
+  await app.keys("r");
+  await new Promise((resolve) => setTimeout(resolve, 1000));
+  const seen = await app.execute(() => (window as unknown as { holidays: number[] }).holidays);
+  expect(seen.length).toBeGreaterThan(10);
+  expect(seen).not.toContain(0);
+
+  mock.holidays = [];
+  await app.keys("r");
+  await holiday.waitForExist({ reverse: true });
+});
+
 test("changes time range, weekend and language", async () => {
   await button("Einstellungen").click();
   await app.$("#day-start").selectByAttribute("value", "7");
