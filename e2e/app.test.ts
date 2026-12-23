@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, afterEach, beforeAll, expect, onTestFailed, test } from "vitest";
 import { type Browser, Key, remote } from "webdriverio";
-import { addDays, formatBalance, formatDate, toDay, toUtc, weekOf } from "../src/services/time";
+import { addDays, formatBalance, formatDate, formatDuration, toDay, toUtc, weekOf } from "../src/services/time";
 import { KEY, MockClockodo, USER } from "./mock-clockodo";
 
 const BINARY = process.env.APP_BINARY ?? "/cache/target/debug/rust-o-clock";
@@ -188,7 +188,7 @@ test("creates an entry with the keyboard", async () => {
     .reduce<number>((sum, seconds) => sum + (seconds ?? 0), 0) / 60;
   const todayHeader = app.$(`[data-testid="day-${today}"] [data-testid="balance"]`);
   await app.waitUntil(async () => (await todayHeader.getText()) === expected(todayBalance));
-  const weekText = await app.$('//span[.//*[@data-testid="week-total"]]/*[@data-testid="balance"]').getText();
+  const weekText = await app.$('[data-testid="week-summary"] [data-testid="balance"]').getText();
   expect(weekText).toBe(expected(weekBalance));
   const color = todayBalance < 0 ? "text-red-700" : todayBalance > 0 ? "text-green-700" : "text-muted";
   expect(await todayHeader.getAttribute("class")).toContain(color);
@@ -758,6 +758,50 @@ test("keeps public holidays in place while refreshing", async () => {
   mock.holidays = [];
   await app.keys("r");
   await holiday.waitForExist({ reverse: true });
+});
+
+test("marks deducted breaks and lists the details on hover", async () => {
+  // Together with today's other entries, well over six hours
+  const long = mock.add({
+    customers_id: 1,
+    projects_id: 11,
+    services_id: 101,
+    billable: 1,
+    text: "Long day",
+    time_since: toUtc(today, 30),
+    time_until: toUtc(today, 6 * 60 + 30),
+  });
+  const header = app.$(`[data-testid="day-${today}"] button[aria-pressed]`);
+  const week = app.$('[data-testid="week-summary"]');
+  const summary = app.$('[data-testid="summary"]');
+  const summaryText = async () =>
+    ((await summary.getProperty("textContent")) as string).replace(/\s+/g, " ").trim();
+  try {
+    await button("Aktualisieren").click();
+    await header.$('[data-testid="break"]').waitForDisplayed();
+    expect(await week.$('[data-testid="break"]').isDisplayed()).toBe(true);
+
+    await header.moveTo();
+    await summary.waitForDisplayed();
+    const deducted = formatDuration(mock.breakOf(today) / 60);
+    const booked = formatDuration(mock.workOf(today) / 60);
+    const text = await summaryText();
+    expect(text).toContain(`Gebucht ${booked}`);
+    expect(text).toContain(`Differenz ${formatBalance(mock.balanceOf(today)! / 60)}`);
+    expect(text).toContain(`Abgezogene Pause ${deducted}`);
+    screenshot("break");
+
+    await week.moveTo();
+    const weekBooked = weekOf(today, true).reduce((sum, day) => sum + mock.workOf(day), 0);
+    await app.waitUntil(async () =>
+      (await summaryText()).includes(`Gebucht ${formatDuration(weekBooked / 60)}`),
+    );
+    expect(await summaryText()).toContain(`Abgezogene Pause ${deducted}`);
+  } finally {
+    mock.entries = mock.entries.filter((e) => e !== long);
+    await button("Aktualisieren").click();
+  }
+  await header.$('[data-testid="break"]').waitForExist({ reverse: true });
 });
 
 test("changes time range, weekend and language", async () => {

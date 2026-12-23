@@ -25,7 +25,8 @@ keyboard.
 - **Book quickly:** click or drag in the calendar, or use favorite buttons with your own labels
 - **Rearrange:** move entries between days, resize them at the edges, copy, cut and paste
 - **Colors per customer and project.** Clockodo itself only has one color per customer.
-- **Overtime and undertime** per day and for the week shown, as Clockodo calculates it
+- **Overtime and undertime** per day and for the week shown, as Clockodo calculates it, with a
+  mark for breaks Clockodo deducted automatically
 - **Absences:** vacation, overtime reduction, sick days and off-site work, plus public holidays
 - **Tidy lists:** hide customers, projects and services you never book on
 - **Stays at hand:** closing the window keeps the app in the system tray, if your desktop has one

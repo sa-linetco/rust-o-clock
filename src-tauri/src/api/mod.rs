@@ -1,4 +1,4 @@
-use std::time::Duration;
+use std::{collections::HashMap, time::Duration};
 
 use reqwest::{Method, RequestBuilder, StatusCode};
 use serde::{Deserialize, de::DeserializeOwned};
@@ -9,7 +9,7 @@ use crate::{
     error::{Error, Result},
     models::{
         Absence, AbsenceInput, Customer, DayBalance, Entry, EntryChanges, Holiday, NewEntry,
-        Project, Service, TargetHours, User,
+        Project, Service, TargetHours, User, WorkDay,
     },
 };
 
@@ -189,8 +189,17 @@ impl Client {
     /// The user's daily overtime balance of a year, as Clockodo calculates it
     pub async fn day_balances(&self, user_id: i64, year: i32) -> Result<Vec<DayBalance>> {
         #[derive(Deserialize)]
+        struct Day {
+            date: String,
+            diff: Option<f64>,
+            hours: Option<f64>,
+            #[serde(default)]
+            count_absence: HashMap<String, f64>,
+            count_reduction_used: Option<f64>,
+        }
+        #[derive(Deserialize)]
         struct Week {
-            day_details: Option<Vec<DayBalance>>,
+            day_details: Option<Vec<Day>>,
         }
         #[derive(Deserialize)]
         struct Month {
@@ -215,10 +224,32 @@ impl Client {
             .flatten()
             .flat_map(|month| month.week_details.into_iter().flatten())
             .flat_map(|week| week.day_details.into_iter().flatten())
+            .map(|day| DayBalance {
+                absent: day.count_absence.values().any(|&days| days > 0.0)
+                    || day.count_reduction_used.is_some_and(|hours| hours > 0.0),
+                date: day.date,
+                diff: day.diff,
+                hours: day.hours,
+            })
             .collect();
         days.sort_by(|a, b| a.date.cmp(&b.date));
         days.dedup_by(|a, b| a.date == b.date);
         Ok(days)
+    }
+
+    /// Work time per day from `since` to `until`, both inclusive. Days without any are missing.
+    pub async fn work_days(&self, user_id: i64, since: &str, until: &str) -> Result<Vec<WorkDay>> {
+        #[derive(Deserialize)]
+        struct Response {
+            work_time_days: Vec<WorkDay>,
+        }
+        // A week fits on the first page, which holds 50 days.
+        let request = self.request(Method::GET, "/v2/workTimes").query(&[
+            ("date_since", since),
+            ("date_until", until),
+            ("users_id", &user_id.to_string()),
+        ]);
+        Ok(self.send::<Response>(request).await?.work_time_days)
     }
 
     pub async fn holidays(&self, user_id: i64, year: i32) -> Result<Vec<Holiday>> {

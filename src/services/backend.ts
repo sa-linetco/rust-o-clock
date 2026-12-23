@@ -9,8 +9,10 @@ import type {
   NewEntry,
   Session,
   Settings,
+  WorkDay,
   WorkSchedule,
 } from "../types";
+import type { Day } from "./time";
 
 export const envUser = () => invoke<string | null>("env_user");
 export const restoreSession = () => invoke<Session | null>("restore_session");
@@ -37,5 +39,7 @@ export const setDesktopIntegration = (enabled: boolean) =>
   invoke<DesktopIntegration>("set_desktop_integration", { enabled });
 export const loadDayBalances = (year: number) =>
   invoke<DayBalance[]>("load_day_balances", { year });
+export const loadWorkDays = (since: Day, until: Day) =>
+  invoke<WorkDay[]>("load_work_days", { since, until });
 export const loadSettings = () => invoke<{ settings: Settings; path: string }>("load_settings");
 export const saveSettings = (settings: Settings) => invoke<void>("save_settings", { settings });

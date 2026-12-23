@@ -16,6 +16,7 @@
   import type { AbsenceActions } from "./AbsenceDetails.svelte";
   import AbsenceRow from "./AbsenceRow.svelte";
   import Balance from "./Balance.svelte";
+  import TimeSummary from "./TimeSummary.svelte";
   import EntryBlock from "./EntryBlock.svelte";
   import EntryDetails, { type EntryActions } from "./EntryDetails.svelte";
 
@@ -249,7 +250,10 @@
         data-today={day === today}
         {@attach reveal}
       >
-        <button
+        <TimeSummary
+          booked={totalMinutes(entries)}
+          balance={app.balanceOf(day)}
+          deducted={app.breakOf(day)}
           class="focus-visible:ring-ring/50 flex w-full flex-wrap items-baseline justify-between gap-x-1 rounded-sm outline-none focus-visible:ring-3"
           aria-pressed={day === app.selectedDay}
           onclick={() => app.select(day)}
@@ -260,9 +264,9 @@
           </span>
           <span class="text-muted-foreground text-xs whitespace-nowrap tabular-nums">
             {totalMinutes(entries) ? formatDuration(totalMinutes(entries)) : "–"}
-            <Balance minutes={app.balanceOf(day)} />
+            <Balance minutes={app.balanceOf(day)} deducted={app.breakOf(day)} />
           </span>
-        </button>
+        </TimeSummary>
         {#each lumpsums(day) as entry (entry.id)}
           <div class="mt-1 h-5" role="presentation" onclick={(event) => open(event, day, entry)}>
             <EntryBlock {entry} />

@@ -157,7 +157,22 @@ export interface WorkSchedule {
 }
 
 /** Day of Clockodo's user report. `diff` in seconds, `null` for days after today. */
+/** One day of Clockodo's user report, times in seconds */
 export interface DayBalance {
   date: string;
+  /** Overtime or undertime, `null` for days after today */
   diff: number | null;
+  /** Credited time: work time minus automatic breaks, plus credit for absences */
+  hours: number | null;
+  /** An absence or overtime reduction is credited on this day */
+  absent: boolean;
+}
+
+/** Clockodo's work time of a day */
+export interface WorkDay {
+  date: string;
+  /** Extra seconds, only on days before 2023 */
+  offset: number;
+  /** `time_until` is `null` while a clock is running */
+  intervals: { time_since: string; time_until: string | null }[];
 }

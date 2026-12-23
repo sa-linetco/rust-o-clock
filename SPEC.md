@@ -40,6 +40,13 @@ rot, z. B. „6:45 (+15m)“. Die Werte kommen aus Clockodos Bericht (`/userrepo
 Abwesenheiten sind dort schon verrechnet. Nur die gezeigte Woche zählt, nicht das übrige
 Stundenkonto, und für künftige Tage gibt es keinen Wert.
 
+**Automatischer Pausenabzug:** Zieht Clockodo nach einer Pausenregel Zeit ab, steht eine rote
+Kaffeetasse hinter den Plus- und Minusstunden des Tages und der Woche. Die gebuchte Zeit im Kopf
+bleibt die Summe der Einträge, die Plus- und Minusstunden enthalten den Abzug schon. Beim Überfahren
+des Tages- oder Wochenkopfs zeigt ein Tooltip gebuchte Zeit, Differenz und abgezogene Pause. Die
+Pause ist Clockodos Arbeitszeit (`/v2/workTimes`) minus der angerechneten Zeit aus dem Bericht. Für
+Tage mit Abwesenheit oder laufender Stoppuhr lässt sie sich so nicht bestimmen und fehlt.
+
 **Abwesenheiten:** Urlaub, Überstundenabbau, Arbeit außer Haus sowie Krankheit mit und ohne
 Krankmeldung für ganze Tage.
 Alle übrigen Arten werden nur angezeigt. Stunden für den Überstundenabbau ergeben sich aus den

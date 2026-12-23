@@ -27,7 +27,8 @@ und kopierst.
 - **Umräumen:** Einträge auf andere Tage verschieben, an den Kanten verlängern oder verkürzen,
   kopieren, ausschneiden und einfügen
 - **Farben je Kunde und Projekt.** Clockodo selbst kennt nur eine Farbe je Kunde.
-- **Plus- und Minusstunden** pro Tag und für die gezeigte Woche, wie Clockodo sie berechnet
+- **Plus- und Minusstunden** pro Tag und für die gezeigte Woche, wie Clockodo sie berechnet, mit
+  Hinweis auf automatisch abgezogene Pausen
 - **Abwesenheiten:** Urlaub, Überstundenabbau, Krankheit und Arbeit außer Haus, dazu Feiertage
 - **Aufgeräumte Listen:** Kunden, Projekte und Leistungen ausblenden, auf die du nie buchst
 - **Bleibt griffbereit:** Schließen behält die App im System-Tray, wenn der Desktop eines hat

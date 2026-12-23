@@ -162,12 +162,35 @@ pub struct Holiday {
 }
 
 /// One day of Clockodo's user report. The specification only gives the types of these fields.
-/// Observed on a trial account: `diff` is the day's contribution to the overtime balance in
-/// seconds. It already credits absences, e.g. a vacation day keeps its target and counts the
-/// same amount as worked, so `diff` is 0. Days after today have no `diff`.
+/// Observed on a trial account, all in seconds:
+/// - `diff` is the day's contribution to the overtime balance. It already credits absences,
+///   e.g. a vacation day keeps its target and counts the same amount as worked, so `diff` is 0.
+///   Days after today have no `diff`.
+/// - `hours` is the credited time: the work time minus automatic breaks, plus the credit for
+///   absences. Without any of these it is missing.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct DayBalance {
     pub date: String,
-    #[serde(default)]
     pub diff: Option<f64>,
+    pub hours: Option<f64>,
+    /// An absence or overtime reduction is credited on this day, so `hours` is more than work.
+    pub absent: bool,
+}
+
+/// Work time of a day in Clockodo, from `/v2/workTimes`. Usually the time of the entries, but
+/// entries booked after the work time edit lock of the user do not count as work time.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct WorkDay {
+    pub date: String,
+    /// Extra work time in seconds, only on days before 2023
+    #[serde(default)]
+    pub offset: i64,
+    pub intervals: Vec<WorkInterval>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct WorkInterval {
+    pub time_since: String,
+    /// Missing while a clock is running
+    pub time_until: Option<String>,
 }
