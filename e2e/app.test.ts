@@ -890,6 +890,27 @@ test("stays in the app when a link is opened in the window", async () => {
   expect(await button("Today").isDisplayed()).toBe(true);
 });
 
+test("puts dialogs on whole pixels, so their text stays sharp", async () => {
+  // Odd sizes of window and dialog used to center it on half pixels.
+  for (const [width, height] of [
+    [1040, 760],
+    [1041, 761],
+  ]) {
+    await app.setWindowSize(width, height);
+    await app.keys("n");
+    await app.$("[role=dialog]").waitForDisplayed();
+    // After the zoom-in animation
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    const { left, top } = await app.execute(() =>
+      document.querySelector("[role=dialog]")!.getBoundingClientRect().toJSON(),
+    );
+    expect([left % 1, top % 1]).toEqual([0, 0]);
+    await app.keys(Key.Escape);
+    await dialogClosed();
+  }
+  await app.setWindowSize(1040, 760);
+});
+
 test("keeps sign-in and settings after a restart", async () => {
   await app.deleteSession();
   await startApp();
