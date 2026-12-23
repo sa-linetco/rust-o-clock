@@ -20,8 +20,11 @@
   } = $props();
 </script>
 
-<!-- Shows booked time, difference to the target and deducted break when hovered or focused. -->
-<Tooltip.Root disabled={!booked && balance === null}>
+<!--
+  Shows booked time, difference to the target and deducted break when hovered or focused. Without
+  a deducted break, the header already says the same, so there is no tooltip.
+-->
+<Tooltip.Root disabled={!deducted}>
   <Tooltip.Trigger {...trigger}>{@render children()}</Tooltip.Trigger>
   <Tooltip.Content side="bottom" data-testid="summary">
     <dl class="grid grid-cols-[auto_auto] gap-x-4 gap-y-0.5">

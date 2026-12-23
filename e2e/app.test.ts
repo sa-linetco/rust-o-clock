@@ -802,6 +802,13 @@ test("marks deducted breaks and lists the details on hover", async () => {
     await button("Aktualisieren").click();
   }
   await header.$('[data-testid="break"]').waitForExist({ reverse: true });
+
+  // Without a deducted break, the header already says everything.
+  await app.$("h1").moveTo();
+  await summary.waitForExist({ reverse: true });
+  await header.moveTo();
+  await new Promise((resolve) => setTimeout(resolve, 800));
+  expect(await summary.isExisting()).toBe(false);
 });
 
 test("changes time range, weekend and language", async () => {
