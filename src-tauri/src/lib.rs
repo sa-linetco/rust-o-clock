@@ -6,6 +6,7 @@ mod credentials;
 mod desktop;
 mod error;
 mod models;
+mod navigation;
 mod settings;
 mod tray;
 
@@ -17,6 +18,7 @@ pub fn run() {
         .init();
 
     tauri::Builder::default()
+        .plugin(navigation::guard())
         // A second start brings the existing window to the front.
         .plugin(tauri_plugin_single_instance::init(|app, _, _| {
             tray::show_window(app);
