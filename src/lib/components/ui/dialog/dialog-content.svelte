@@ -24,11 +24,13 @@
 
 <DialogPortal {...portalProps}>
 	<DialogOverlay />
+	<!-- Centered on whole pixels: with odd sizes of window or dialog, plain 50% and translate(-50%)
+	     put it on half pixels, which blurred its text in WebKitGTK. -->
 	<DialogPrimitive.Content
 		bind:ref
 		data-slot="dialog-content"
 		class={cn(
-			"bg-popover text-popover-foreground data-open:animate-in data-closed:animate-out data-closed:fade-out-0 data-open:fade-in-0 data-closed:zoom-out-95 data-open:zoom-in-95 ring-foreground/10 grid max-w-[calc(100%_-_2rem)] gap-4 rounded-xl p-4 text-sm ring-1 duration-100 sm:max-w-sm fixed top-1/2 left-1/2 z-50 w-full -translate-x-1/2 -translate-y-1/2 outline-none",
+			"bg-popover text-popover-foreground data-open:animate-in data-closed:animate-out data-closed:fade-out-0 data-open:fade-in-0 data-closed:zoom-out-95 data-open:zoom-in-95 ring-foreground/10 grid max-w-[calc(100%_-_2rem)] gap-4 rounded-xl p-4 text-sm ring-1 duration-100 sm:max-w-sm fixed top-[round(50%,1px)] left-[round(50%,1px)] z-50 w-full [translate:round(-50%,1px)_round(-50%,1px)] outline-none",
 			className
 		)}
 		{...restProps}
